@@ -47,10 +47,10 @@ h2::before{content:"";width:4px;height:18px;background:var(--accent);border-radi
   <h2>今週の資料</h2>
   <p class="note"><b>授業の前に一度、上から目を通しておいてください。</b>当日は資料を見ながら手を動かします。</p>
   <div class="docs">
-    <a class="doc now" href="第6週目_授業資料_失敗を確かめる.html">
-      <span class="tag">第6週目　今週</span>
-      <div class="t">strace でのぞく ― 黙って壊れるプログラムの中を見る</div>
-      <p class="d"><code>strace</code> で、プログラムがカーネルに頼んだことと返事を1行ずつ見ます。無いファイルを渡しても黙って「成功」する自作の <code>mycat1</code> をのぞいて -1 を見つけ、<code>perror</code> と <code>return 1</code> で直します。<b>今日の提出物はありません。演習の結果は、このページの欄から送ってください（最初に学籍番号を入れる）。</b></p>
+    <a class="doc now" href="第7週目_授業資料_名前と中身は別物.html">
+      <span class="tag">第7週目　今週</span>
+      <div class="t">名前と中身は別物 ― inode とリンク</div>
+      <p class="d">ファイルの名前は、ディレクトリという表の1行です。資料の中の<b>「inode ボード」</b>（練習用の端末）と本物の端末で <code>ln</code>・<code>rm</code>・<code>ln -s</code> を打ち、消したのに読める理由を確かめます。<code>stat</code> で番号を聞く <code>mystat</code> も書きます。<b>今日の提出物はありません。演習の結果は、このページの欄から送ってください。</b></p>
     </a>
     <a class="doc now" href="中間レポート_課題資料.html">
       <span class="tag">中間レポート</span>
@@ -62,6 +62,11 @@ h2::before{content:"";width:4px;height:18px;background:var(--accent);border-radi
   <h2>これまでの資料</h2>
   <p class="note">復習や宿題のときに。</p>
   <div class="docs">
+    <a class="doc" href="第6週目_授業資料_失敗を確かめる.html">
+      <span class="tag">第6週目</span>
+      <div class="t">strace でのぞく ― 黙って壊れるプログラムの中を見る</div>
+      <p class="d"><code>strace</code> で、プログラムがカーネルに頼んだことと返事を1行ずつ見ます。無いファイルを渡しても黙って「成功」する自作の <code>mycat1</code> をのぞいて -1 を見つけ、<code>perror</code> と <code>return 1</code> で直します。</p>
+    </a>
     <a class="doc" href="第5週目_授業資料_測る・のぞく.html">
       <span class="tag">第5週目</span>
       <div class="t">測る・のぞく ― 中間レポートを始める</div>

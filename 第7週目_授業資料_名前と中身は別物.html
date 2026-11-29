@@ -1,0 +1,1858 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>第7週目 授業資料：名前と中身は別物（inode とリンク） — システムプログラミング</title><style>
+
+
+:root{--paper:#fbfaf7;--ink:#1f2933;--soft:#52606d;--line:#d9dee5;--codebg:#f4f6f9;}
+*{box-sizing:border-box;}html,body{margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{background:#e8ebef;color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",YuGothic,"Meiryo",sans-serif;line-height:1.7;-webkit-font-smoothing:antialiased;padding:0 16px 80px;}
+/* ---- Web閲覧向け：固定ナビゲーション ---- */
+.topnav{position:sticky;top:0;z-index:60;margin:0 -16px 24px;padding:0 16px;background:rgba(232,235,239,.93);backdrop-filter:saturate(150%) blur(10px);-webkit-backdrop-filter:saturate(150%) blur(10px);border-bottom:1px solid #d3d9e0;}
+.topnav .inner{max-width:880px;margin:0 auto;display:flex;align-items:center;gap:14px;height:54px;}
+.topnav .brand{font-size:12.5px;font-weight:800;color:#1f2933;white-space:nowrap;letter-spacing:.02em;}
+.topnav .brand span{display:block;font-size:10.5px;font-weight:700;color:#7b8794;letter-spacing:.06em;}
+.topnav .links{display:flex;gap:3px;overflow-x:auto;flex:1;scrollbar-width:none;-ms-overflow-style:none;}
+.topnav .links::-webkit-scrollbar{display:none;}
+.topnav .links a{font-size:12px;font-weight:700;color:#52606d;text-decoration:none;padding:6px 11px;border-radius:6px;white-space:nowrap;transition:background .12s,color .12s;}
+.topnav .links a:hover{background:#dde2e8;color:#1f2933;}
+.topnav .links a.on{background:#1f2933;color:#fff;}
+.topnav .go{flex:0 0 auto;font-size:11.5px;font-weight:800;color:#fff;background:#4338ca;border-radius:6px;padding:7px 13px;text-decoration:none;white-space:nowrap;}
+.topnav .go:hover{background:#312e81;}
+.sheet,.topnotice{scroll-margin-top:70px;}
+/* ---- リンク ---- */
+a.ulink{text-decoration:none;border-bottom:1px solid rgba(11,108,181,.35);}
+a.ulink code{color:#0b6cb5;cursor:pointer;}
+a.ulink:hover code{background:#eef6fc;border-color:#bcdcf2;}
+/* ---- コードのコピーボタン ---- */
+.codewrap{position:relative;}
+.copybtn{position:absolute;top:9px;right:9px;font-size:11px;font-weight:700;color:#52606d;background:#fff;border:1px solid var(--line);border-radius:5px;padding:4px 11px;cursor:pointer;font-family:inherit;line-height:1.6;}
+.copybtn:hover{background:#eef1f4;color:#1f2933;}
+.copybtn.done{background:#eafaf0;border-color:#b9e4c8;color:#1f6631;}
+/* ---- チェックリストを操作可能に ---- */
+.checklist li{cursor:pointer;-webkit-user-select:none;user-select:none;border-radius:5px;transition:opacity .15s,background .12s;}
+.checklist li:hover{background:#f7f9fb;}
+.checklist li.done{opacity:.45;}
+.checklist li.done::before{background:var(--accent);border-color:var(--accent);}
+.checklist li.done::after{content:"\2713";position:absolute;left:3px;top:1px;color:#fff;font-size:12px;font-weight:900;line-height:1.45;}
+.ckprog{float:right;font-size:11px;font-weight:800;color:var(--soft);letter-spacing:.04em;}
+.ckhint{font-size:11px;color:#8a97a3;font-weight:600;margin:0 0 9px;}
+.sheet{max-width:880px;margin:0 auto 26px;background:var(--paper);border:1px solid var(--line);border-radius:6px;box-shadow:0 8px 30px rgba(20,30,45,.10);padding:44px 48px 52px;}
+.sheet.k1{--accent:#E8A317;--accent-deep:#8A6200;--accentbg:#FDF0D4;--accentbd:#EFD193;}  /* 観察＝人間が見る */
+.sheet.k2{--accent:#1668B5;--accent-deep:#0E4A82;--accentbg:#E6F1FB;--accentbd:#B6D6EF;}  /* 機械・構造 */
+.sheet.k3{--accent:#BE3E1B;--accent-deep:#8C2D12;--accentbg:#FAE5DD;--accentbd:#EDBCA9;}  /* 壊れている */
+.sheet.k4{--accent:#4FA8A0;--accent-deep:#0F6B60;--accentbg:#EAF6F4;--accentbd:#B6DED8;}  /* 予備 */
+.sheet.k5{--accent:#0F6B60;--accent-deep:#0A4A42;--accentbg:#E3F5F2;--accentbd:#A8DCD4;}  /* 直った */
+.sheet.k6{--accent:#0E4A82;--accent-deep:#0A3760;--accentbg:#E9F0F7;--accentbd:#BDD2E6;}  /* 宿題 */
+.sheet.i1{--accent:#E8A317;--accent-deep:#8A6200;--accentbg:#FDF0D4;--accentbd:#EFD193;}  /* 導入 */
+.sheet.i2{--accent:#334155;--accent-deep:#1e293b;--accentbg:#f1f5f9;--accentbd:#cbd5e1;}
+.figure{margin-top:14px;padding:16px 18px 10px;background:#fff;border:1px solid var(--line);border-radius:8px;overflow-x:auto;}
+.figure .cap{font-size:11.5px;color:var(--soft);margin:6px 0 0;text-align:left;line-height:1.7;}
+.figure svg{display:block;min-width:620px;}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:13px;font-weight:700;letter-spacing:.16em;color:var(--accent);text-transform:uppercase;}
+.eyebrow .no{font-family:"SFMono-Regular",Consolas,Menlo,monospace;font-size:15px;}
+.badge{font-size:11px;letter-spacing:.08em;font-weight:800;color:#fff;background:var(--accent);padding:2px 9px;border-radius:20px;}
+.badge.alt{background:#334155;}
+h1{font-size:28px;font-weight:800;margin:6px 0 0;line-height:1.25;}
+.lead{margin:13px 0 0;color:var(--soft);font-size:14px;}
+.lead b{color:var(--ink);font-weight:700;} code{font-family:"SFMono-Regular",Consolas,Menlo,monospace;}
+.meta{margin-top:16px;display:flex;gap:22px;flex-wrap:wrap;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:11px 0;font-size:12.5px;color:var(--soft);}
+.meta b{color:var(--ink);font-weight:700;}
+.grid2{display:flex;gap:14px;margin-top:18px;flex-wrap:wrap;}
+.card{flex:1;min-width:240px;padding:14px 16px;border-radius:8px;border:1px solid var(--accentbd);background:var(--accentbg);}
+.card h3{margin:0 0 7px;font-size:13px;font-weight:800;color:var(--accent-deep);letter-spacing:.03em;}
+.card ul{margin:0;padding-left:18px;font-size:12.8px;color:#444;} .card li{margin:3px 0;}
+.card code{background:#fff;border:1px solid var(--accentbd);border-radius:4px;padding:0 4px;font-size:12px;}
+.verify{margin-top:14px;padding:13px 16px;background:#E6F1FB;border:1px solid #B6D6EF;border-left:4px solid #1668B5;border-radius:8px;font-size:12.8px;color:#0E4A82;line-height:1.7;}
+.verify b{font-weight:800;} .verify code{font-family:"SFMono-Regular",Consolas,Menlo,monospace;background:#fff;border:1px solid #B6D6EF;border-radius:4px;padding:0 4px;}
+.warn{margin-top:12px;padding:11px 15px;background:#FAE5DD;border:1px solid #EDBCA9;border-left:4px solid #BE3E1B;border-radius:8px;font-size:12.6px;color:#8C2D12;line-height:1.65;} .warn b{font-weight:800;}
+.warn code{background:#fff;border:1px solid #EDBCA9;border-radius:4px;padding:0 4px;}
+.timerule{margin-top:14px;padding:13px 16px;background:#FAE5DD;border:1px solid #EDBCA9;border-left:5px solid #BE3E1B;border-radius:8px;font-size:13.3px;color:#8C2D12;line-height:1.7;} .timerule b{font-weight:800;} .timerule .big{display:inline-block;font-size:15px;font-weight:800;margin-right:6px;}
+.notimerule{margin-top:14px;padding:13px 16px;background:#E3F5F2;border:1px solid #A8DCD4;border-left:5px solid #0F6B60;border-radius:8px;font-size:13.3px;color:#0A4A42;line-height:1.7;} .notimerule b{font-weight:800;} .notimerule .big{display:inline-block;font-size:15px;font-weight:800;margin-right:6px;}
+.notimerule code{background:#fff;border:1px solid #A8DCD4;border-radius:4px;padding:0 4px;}
+.plabel{font-size:11px;font-weight:700;letter-spacing:.12em;color:var(--soft);text-transform:uppercase;margin:26px 0 9px;}
+pre.code{margin:0;background:var(--codebg);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:5px;padding:18px 20px;overflow-x:auto;font-family:"SFMono-Regular",Consolas,Menlo,"Yu Gothic",monospace;font-size:13px;line-height:1.9;color:#27313b;white-space:pre;}
+.cmt{color:#8a97a3;} .kw{color:#0b6cb5;font-weight:600;} .str{color:#1f7a3d;}
+.idnote{margin:14px 0 0;padding:11px 15px;background:#FDF0D4;border:1px solid #EFD193;border-left:4px solid #E8A317;border-radius:8px;font-size:13px;color:#6B4D00;line-height:1.6;}
+.idnote b{font-weight:800;} .idnote code{font-family:"SFMono-Regular",Consolas,Menlo,monospace;background:#fff;border:1px solid #EFD193;border-radius:4px;padding:0 4px;}
+.dayof{margin-top:14px;padding:13px 16px;background:#1C2027;border-radius:8px;color:#E6EAF0;font-size:12.8px;line-height:1.8;}
+.dayof b{color:#E8A317;font-weight:800;}
+.dayof code{background:#3a4049;border-radius:4px;padding:0 5px;color:#e6edf3;}
+.ainote{margin-top:14px;padding:13px 16px;background:#E3F5F2;border:1px solid #A8DCD4;border-left:4px solid #0F6B60;border-radius:8px;font-size:12.8px;color:#0A4A42;line-height:1.75;}
+.ainote b{font-weight:800;} .ainote code{background:#fff;border:1px solid #A8DCD4;border-radius:4px;padding:0 4px;}
+.design{margin-top:14px;padding:13px 16px;background:#f4f6f9;border:1px solid var(--line);border-left:4px solid var(--soft);border-radius:8px;font-size:12.6px;color:#3a4654;line-height:1.75;}
+.design b{color:var(--ink);}
+.topnotice{max-width:880px;margin:0 auto 26px;background:#FDF6E6;border:2px solid #E8A317;border-radius:8px;padding:22px 26px;box-shadow:0 8px 30px rgba(20,30,45,.10);}
+.topnotice h2{margin:0 0 10px;font-size:16px;font-weight:800;color:#8A6200;display:flex;align-items:center;gap:8px;}
+.topnotice h2::before{content:"";width:4px;height:18px;background:#E8A317;border-radius:2px;}
+.topnotice p{margin:0 0 8px;font-size:13.3px;line-height:1.85;color:#4a3c00;}
+.topnotice ul{margin:6px 0 8px;padding-left:20px;font-size:13.3px;line-height:1.85;color:#4a3c00;}
+.topnotice li{margin:4px 0;}
+.topnotice b{color:#5c4700;}
+.topnotice .axis{margin-top:10px;padding:11px 15px;background:#fff;border:1px solid #E8A317;border-radius:6px;font-size:13px;color:#4a3c00;}
+h2{font-size:16px;font-weight:800;margin:30px 0 6px;display:flex;align-items:center;gap:10px;}
+h2::before{content:"";width:4px;height:18px;background:var(--accent);border-radius:2px;}
+.note{font-size:12.8px;color:var(--soft);margin:0 0 14px;}
+table.levels{border-collapse:collapse;width:100%;margin:4px 0 6px;font-size:13px;}
+table.levels th,table.levels td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top;}
+table.levels thead th{background:var(--accentbg);color:var(--accent-deep);font-weight:800;}
+table.levels tbody tr:nth-child(even){background:#fafbfc;}
+table.levels code{background:#f1f3f6;border:1px solid #e0e4ea;border-radius:4px;padding:0 4px;font-size:11.6px;word-break:break-all;}
+table.levels b{font-weight:700;}
+.level{margin-bottom:12px;border:1px solid var(--accentbd);border-radius:8px;overflow:hidden;background:#fff;}
+.lvhead{display:flex;align-items:center;gap:10px;padding:8px 13px;background:var(--accentbg);border-bottom:1px solid var(--accentbd);}
+.chip{font-size:11px;font-weight:800;color:#fff;padding:2px 10px;border-radius:20px;}
+.c-beg{background:#E8A317;color:#1C2027;}.c-mid{background:#1668B5;}.c-adv{background:#BE3E1B;}.c-exp{background:#0F6B60;}
+.lvhead .t{font-size:13px;font-weight:700;} .level ul,.level ol{margin:9px 15px 13px;padding-left:20px;font-size:12.8px;line-height:1.7;color:#3a4654;} .level li{margin:4px 0;}
+.level code{background:#f1f3f6;border:1px solid #e0e4ea;border-radius:4px;padding:0 4px;font-size:12px;word-break:break-all;} .level b{font-weight:700;color:var(--ink);}
+.level p{margin:9px 15px 11px;font-size:12.8px;line-height:1.7;color:#3a4654;}
+.cmdlist{margin:10px 15px 15px;}
+.cmdlist .cmd{border:1px solid #e0e4ea;border-left:3px solid var(--accent);border-radius:6px;background:#fafbfc;padding:12px 15px;margin:10px 0;}
+.cmdlist .cmdhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.cmdlist .cmdname{font-family:"SFMono-Regular",Consolas,Menlo,monospace;font-size:13.5px;font-weight:800;color:var(--accent-deep);background:#fff;border:1px solid var(--accentbd);border-radius:4px;padding:2px 9px;}
+.cmdlist .cmdtag{font-size:10.5px;font-weight:800;color:#fff;background:var(--accent);border-radius:20px;padding:2px 9px;letter-spacing:.04em;}
+.cmdlist .cmdtag.red{background:#c0392b;}
+.cmdlist p{margin:9px 0 0;font-size:12.6px;line-height:1.8;color:#3a4654;}
+.cmdlist p .lbl{display:inline-block;font-size:10.5px;font-weight:800;color:var(--accent-deep);background:var(--accentbg);border:1px solid var(--accentbd);border-radius:3px;padding:0 6px;margin-right:7px;vertical-align:1px;}
+.cmdlist code{background:#fff;border:1px solid #e0e4ea;border-radius:4px;padding:0 4px;font-size:12px;}
+.cmdlist .ex{margin-top:9px;padding:9px 12px;background:#fff;border:1px dashed #b8c2ce;border-radius:5px;font-size:12px;line-height:1.8;color:#52606d;}
+.cmdlist .ex .q{display:block;font-family:"SFMono-Regular",Consolas,Menlo,"Hiragino Kaku Gothic ProN",monospace;color:#27313b;margin:3px 0;}
+.cmdlist .ex b{color:var(--accent-deep);}
+.lbl{display:inline-block;font-size:10.5px;font-weight:800;color:var(--accent-deep);background:var(--accentbg);border:1px solid var(--accentbd);border-radius:3px;padding:0 6px;margin-right:7px;vertical-align:1px;}
+.stats{display:flex;gap:12px;margin-top:14px;flex-wrap:wrap;}
+.stat{flex:1;min-width:148px;background:#fff;border:1px solid var(--accentbd);border-radius:8px;padding:14px 14px 12px;text-align:center;}
+.stat .n{font-size:31px;font-weight:800;color:var(--accent);line-height:1.05;letter-spacing:-.02em;}
+.stat .n small{font-size:16px;font-weight:800;}
+.stat .l{font-size:11.5px;color:#3a4654;margin-top:8px;line-height:1.6;}
+.stat.bad{border-color:#f3b9b9;background:#fffafa;}
+.stat.bad .n{color:#c0392b;}
+.statsrc{font-size:11px;color:var(--soft);margin-top:9px;line-height:1.6;}
+.statlead{font-size:12.5px;font-weight:800;color:var(--accent-deep);margin:18px 0 0;letter-spacing:.03em;}
+.statlead.bad{color:#c0392b;}
+.qrbox{flex:0 0 auto;width:158px;text-align:center;}
+.qrimg{width:158px;height:158px;background:#fff;border:1px solid var(--accentbd);border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px;box-sizing:border-box;}
+.qrimg svg{width:100%;height:auto;display:block;flex:0 0 auto;}
+.qrimg .ph{font-size:11.5px;font-weight:800;color:var(--accent);line-height:1.7;}
+.qrcap{font-size:11px;color:var(--soft);margin-top:8px;line-height:1.55;}
+.formurl{margin:11px 0 0;padding:11px 14px;background:#fff;border:1px solid var(--accentbd);border-radius:6px;font-family:"SFMono-Regular",Consolas,Menlo,monospace;font-size:12.5px;color:#0b6cb5;word-break:break-all;font-weight:700;}
+.formfields{margin:11px 0 0;padding:0;list-style:none;}
+.formfields li{font-size:12.6px;line-height:1.75;color:#3a4654;padding:5px 0 5px 26px;position:relative;border-bottom:1px dotted var(--accentbd);}
+.formfields li:last-child{border-bottom:none;}
+.formfields li::before{content:"";position:absolute;left:2px;top:11px;width:9px;height:9px;border-radius:2px;background:var(--accent);}
+.formfields li b{color:var(--ink);}
+.record{margin-top:30px;display:flex;gap:22px;align-items:center;background:var(--accentbg);border:1px solid var(--accentbd);border-left:4px solid var(--accent);border-radius:8px;padding:20px 22px;}
+.record .txt{flex:1;min-width:0;} .record .rh{font-size:15px;font-weight:800;margin:0 0 7px;display:flex;align-items:center;gap:9px;color:var(--accent-deep);}
+.record .rh .ic{width:25px;height:25px;border-radius:6px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;}
+.record p{margin:0 0 8px;font-size:13px;line-height:1.65;color:#444;}
+.record .vals{display:flex;gap:10px;flex-wrap:wrap;margin:9px 0 11px;}
+.record .vals span{background:#fff;border:1px solid var(--accentbd);border-radius:5px;padding:5px 12px;font-size:12.3px;font-weight:700;color:var(--accent-deep);}
+.record .lnk{font-size:12px;word-break:break-all;} .record .lnk a{color:#0b6cb5;font-weight:700;}
+.foot{margin-top:30px;padding-top:14px;border-top:1px dashed var(--line);font-size:12px;color:var(--soft);}
+ol.steps{margin:12px 0 0;padding-left:22px;font-size:13.3px;line-height:1.85;}
+ol.steps li{margin:7px 0;} ol.steps code{background:#f1f3f6;border:1px solid #e0e4ea;border-radius:4px;padding:0 5px;font-size:12.3px;word-break:break-all;}
+ol.steps b{font-weight:700;}
+.checklist{margin-top:16px;padding:16px 18px;background:#fff;border:1px solid var(--accentbd);border-radius:8px;}
+.checklist h4{margin:0 0 10px;font-size:12px;font-weight:800;letter-spacing:.1em;color:var(--accent-deep);text-transform:uppercase;}
+.checklist ul{margin:0;padding:0;list-style:none;font-size:13px;}
+.checklist li{margin:8px 0;padding-left:29px;position:relative;line-height:1.7;color:#3a4654;}
+.checklist li::before{content:"";position:absolute;left:0;top:3px;width:16px;height:16px;border:2px solid var(--accent);border-radius:3px;background:#fff;}
+.checklist li b{color:var(--ink);font-weight:700;}
+.checklist code{background:#f1f3f6;border:1px solid #e0e4ea;border-radius:4px;padding:0 4px;font-size:12px;}
+.checklist .fill{display:inline-block;min-width:80px;border-bottom:1.5px dashed var(--accent);}
+.flowbox{margin-top:12px;display:flex;flex-direction:column;gap:0;}
+.frow{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #E8A317;border-radius:6px;padding:10px 14px;}
+.frow .fno{flex:0 0 auto;font-family:"SFMono-Regular",Consolas,Menlo,monospace;font-size:11px;font-weight:800;letter-spacing:.1em;color:#8A6200;background:#fff7e0;border:1px solid #EFD193;border-radius:20px;padding:2px 11px;}
+.frow .ftxt{flex:1;font-size:13px;color:#4a3c00;}
+.frow .ftime{flex:0 0 auto;font-size:11.5px;color:#8A6200;font-weight:700;}
+.farrow{text-align:center;color:#C08A12;font-size:14px;line-height:1;padding:3px 0;}
+.frow.home{background:#fffdf5;}
+.ftag{flex:0 0 auto;font-size:10.5px;font-weight:800;color:#fff;background:#C08A12;border-radius:20px;padding:2px 9px;letter-spacing:.04em;}
+.roomnote{margin-top:12px;padding:13px 16px;background:#eafaf0;border:2px solid #2f9e44;border-radius:8px;font-size:13.2px;color:#1f6631;line-height:1.8;}
+.roomnote b{font-weight:800;}
+.roomnote .rt{display:block;font-size:14px;font-weight:800;margin-bottom:7px;}
+.roomnote code{background:#fff;border:1px solid #b9e4c8;border-radius:4px;padding:0 4px;}
+.roomtag{display:inline-flex;align-items:center;gap:7px;margin-top:14px;padding:9px 14px;background:#eafaf0;border:1px solid #b9e4c8;border-left:4px solid #2f9e44;border-radius:8px;font-size:12.8px;color:#1f6631;line-height:1.7;}
+.fwait{background:#fdecec;border:1px dashed #c0392b;border-radius:6px;padding:8px 14px;font-size:12.6px;color:#7a1f1f;font-weight:700;text-align:center;}
+@media print{html{scroll-behavior:auto;}body{background:#fff;padding:0;}.topnav,.copybtn,.ckprog,.ckhint{display:none!important;}a.ulink{border-bottom:none;}.sheet{box-shadow:none;border:none;border-radius:0;max-width:none;padding:24px 28px;margin:0;}.topnotice{box-shadow:none;max-width:none;margin:0 0 14px;}.sheet.i2,.sheet.k1,.sheet.k2,.sheet.k3,.sheet.k4,.sheet.k5,.sheet.k6{page-break-before:always;}.level,pre.code,.record,.card,.verify,.checklist,.ainote,.warn,.dayof,.idnote,.figure,table.levels{break-inside:avoid;}}
+@media (max-width:640px){.topnav .inner{height:50px;gap:9px;}.topnav .brand span{display:none;}.topnav .go{padding:6px 10px;font-size:11px;}.qrbox{width:100%;}.qrimg{margin:0 auto;}.sheet{padding:30px 22px 40px;}h1{font-size:23px;}pre.code{font-size:12px;padding:15px;}.record{flex-direction:column;align-items:flex-start;}.frow{flex-wrap:wrap;gap:7px;}}
+/* ---- 第5週目で追加：やさしくするための部品 ---- */
+.tag{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.04em;border-radius:20px;padding:1px 9px;margin-right:6px;vertical-align:2px;}
+.tag.must{background:#1668B5;color:#fff;}
+.tag.plus{background:#fff;color:#8A6200;border:1.5px solid #E8A317;}
+.tag.new{background:#E8A317;color:#1C2027;}
+h2 .tag,h3 .tag{vertical-align:3px;}
+.plusbox{margin-top:14px;padding:12px 16px;background:#FFFBF0;border:1.5px dashed #E8A317;border-radius:8px;font-size:12.8px;color:#5c4400;line-height:1.75;}
+.plusbox b{font-weight:800;} .plusbox code{background:#fff;border:1px solid #EFD193;border-radius:4px;padding:0 4px;}
+.outlabel{margin:12px 0 4px;font-size:11px;font-weight:800;letter-spacing:.08em;color:#0F6B60;}
+pre.out{margin:0;background:#fff;border:1px solid #A8DCD4;border-left:4px solid #0F6B60;border-radius:5px;padding:12px 18px;overflow-x:auto;font-family:"SFMono-Regular",Consolas,Menlo,"Yu Gothic",monospace;font-size:12.6px;line-height:1.75;color:#0A4A42;white-space:pre;}
+.predict{margin-top:14px;padding:12px 16px;background:#FDF6E6;border:1.5px dashed #E8A317;border-radius:8px;font-size:13px;color:#5c4400;line-height:1.8;}
+.predict .ph{display:block;font-size:12px;font-weight:800;color:#8A6200;letter-spacing:.06em;margin-bottom:4px;}
+.predict b{font-weight:800;} .predict code{background:#fff;border:1px solid #EFD193;border-radius:4px;padding:0 4px;}
+.predict table{border-collapse:collapse;margin-top:6px;font-size:12.8px;}
+.predict td{border:1px solid #EFD193;padding:4px 12px;background:#fff;}
+.predict td.blank{min-width:70px;}
+.pair{margin-top:14px;padding:12px 16px;background:#E6F1FB;border:2px solid #1668B5;border-radius:8px;font-size:13px;color:#0E4A82;line-height:1.8;}
+.pair .ph{display:block;font-size:12.5px;font-weight:800;margin-bottom:3px;}
+.pair b{font-weight:800;} .pair code{background:#fff;border:1px solid #B6D6EF;border-radius:4px;padding:0 4px;}
+.predict .slots{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;}
+.predict .slots span{display:inline-flex;align-items:center;gap:6px;font-weight:800;}
+.predict .slots i{display:inline-block;width:56px;height:26px;background:#fff;border:1px solid #EFD193;border-radius:4px;}
+.topnav .links{min-width:0;}
+@media (max-width:640px){.topnav .brand{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;max-width:42vw;}}
+/* 番号札の図 */
+.fdfig{margin-top:14px;padding:16px 18px 12px;background:#fff;border:1px solid var(--line);border-radius:8px;}
+.fdrow{display:flex;align-items:stretch;gap:10px;flex-wrap:wrap;}
+.fdproc{flex:0 0 150px;border:2px solid #334155;border-radius:8px;padding:10px;text-align:center;font-size:12.5px;font-weight:800;color:#1e293b;display:flex;flex-direction:column;justify-content:center;}
+.fdproc small{display:block;font-weight:600;color:#52606d;font-size:11px;margin-top:4px;}
+.fdtags{flex:1;min-width:280px;display:flex;flex-direction:column;gap:6px;}
+.fdtag{display:flex;align-items:center;gap:10px;font-size:12.8px;}
+.fdtag .n{flex:0 0 auto;width:34px;height:30px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-family:"SFMono-Regular",Consolas,Menlo,monospace;font-weight:800;font-size:15px;color:#fff;background:#1668B5;}
+.fdtag .ar{color:#7b8794;}
+.fdtag .to{flex:1;background:#E6F1FB;border:1px solid #B6D6EF;border-radius:6px;padding:4px 10px;color:#0E4A82;}
+.fdtag.added .n{background:#E8A317;color:#1C2027;}
+.fdtag.added .to{background:#FDF0D4;border-color:#EFD193;color:#6B4D00;font-weight:700;}
+.fdtag.none .n{background:#BE3E1B;}
+.fdtag.none .to{background:#FAE5DD;border-color:#EDBCA9;color:#8C2D12;font-weight:700;}
+.fdfig .cap{font-size:11.5px;color:var(--soft);margin:10px 0 0;line-height:1.7;}
+/* 4つの関数 */
+.fourfn{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px;}
+.fn{border:1px solid #B6D6EF;border-top:5px solid #1668B5;border-radius:8px;background:#fff;padding:10px 11px;font-size:12.3px;line-height:1.65;color:#3a4654;}
+.fn .nm{font-family:"SFMono-Regular",Consolas,Menlo,monospace;font-weight:800;font-size:14.5px;color:#0E4A82;display:block;}
+.fn .ja{display:block;font-weight:800;color:#1f2933;margin:2px 0 6px;}
+.fn .sig{display:block;font-family:"SFMono-Regular",Consolas,Menlo,monospace;font-size:11.2px;background:#f4f6f9;border-radius:4px;padding:3px 6px;margin-bottom:6px;word-break:break-all;}
+.fn.o{border-top-color:#E8A317;} .fn.o .nm{color:#8A6200;}
+@media (max-width:640px){.fourfn{grid-template-columns:repeat(2,1fr);}.fdproc{flex:1 1 100%;}}
+/* 用語集 */
+dl.gloss{margin:10px 0 0;display:grid;grid-template-columns:150px 1fr;gap:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff;font-size:12.8px;}
+dl.gloss dt,dl.gloss dd{margin:0;padding:8px 12px;border-bottom:1px solid #eef0f3;line-height:1.7;}
+dl.gloss dt{font-weight:800;color:#1f2933;background:#f7f9fb;}
+dl.gloss dd{color:#3a4654;}
+dl.gloss code{background:#f1f3f6;border:1px solid #e0e4ea;border-radius:4px;padding:0 4px;font-size:12px;}
+@media (max-width:640px){dl.gloss{grid-template-columns:1fr;}dl.gloss dt{border-bottom:none;padding-bottom:2px;}}
+/* 変更点（教員向け） */
+.diffrow td:first-child{white-space:nowrap;}
+@media print{.predict,.pair,.plusbox,.fdfig,.fourfn,dl.gloss,pre.out{break-inside:avoid;}}
+
+/* ---- 第5週目（測る・のぞく）で追加：送る欄・みんなの結果・止まったらボタン ---- */
+/* 青 #1668B5 ＝ 測った数字・機械の側、アンバー #E8A317 ＝ 予測・人の側（補色の組） */
+
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px;}
+.two .box{border-radius:8px;padding:12px 15px;font-size:12.8px;line-height:1.75;}
+.two .box h3{margin:0 0 6px;font-size:14px;font-weight:800;}
+.two .box.m{background:#E6F1FB;border:1px solid #B6D6EF;color:#0E4A82;}
+.two .box.r{background:#FDF0D4;border:1px solid #EFD193;color:#6B4D00;}
+@media (max-width:640px){.two{grid-template-columns:1fr;}}
+
+.quote{margin-top:12px;padding:12px 16px;background:#fff;border:1px solid var(--line);border-left:4px solid #E8A317;border-radius:6px;font-size:13px;line-height:1.8;color:#1f2933;}
+.quote .qh{display:block;font-size:11px;font-weight:800;letter-spacing:.06em;color:#8A6200;margin-bottom:3px;}
+.quote .tie{display:block;margin-top:6px;font-size:12.4px;color:#52606d;}
+.quote .tie b{color:#1f2933;}
+
+/* 自分の学籍番号 */
+.me{margin-top:14px;padding:12px 16px;background:#fff;border:2px solid #1668B5;border-radius:10px;font-size:13px;}
+.me label{font-weight:800;margin-right:8px;}
+.me input{font:inherit;font-size:16px;padding:6px 10px;border:1.5px solid #94a3b8;border-radius:7px;width:11em;}
+.me .ok{margin-left:8px;font-weight:800;color:#0F6B60;}
+.me .passrow{display:none;margin-top:8px;}
+
+/* 送る欄 */
+.send{margin-top:16px;padding:14px 16px;border:2px solid #1668B5;border-radius:12px;background:#F5F9FE;font-size:13.2px;line-height:1.7;}
+.send h4{margin:0 0 8px;font-size:14.5px;color:#0E4A82;}
+.send h4 .tag{vertical-align:2px;}
+.send .row{display:grid;grid-template-columns:10.5em 1fr;gap:4px 12px;align-items:center;padding:7px 0;border-top:1px dashed #B6D6EF;}
+.send .row .lab{font-weight:800;}
+.send input,.send select,.send textarea{font:inherit;font-size:15px;padding:6px 9px;border:1.5px solid #94a3b8;border-radius:7px;background:#fff;color:#111827;max-width:100%;}
+.send input{width:10em;} .send textarea{width:100%;min-height:3.2em;resize:vertical;}
+.send .chips{display:flex;flex-wrap:wrap;gap:6px;}
+.send .chips label{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border:1.5px solid #B6D6EF;border-radius:20px;background:#fff;cursor:pointer;font-weight:700;font-size:12.8px;}
+.send .chips input{width:auto;margin:0;}
+.send .chips label:has(input:checked){background:#1668B5;border-color:#1668B5;color:#fff;}
+.send .go{font:inherit;font-size:15px;font-weight:800;padding:9px 24px;border-radius:9px;border:0;background:#1668B5;color:#fff;cursor:pointer;margin-top:8px;}
+.send .go:disabled{background:#94a3b8;cursor:default;}
+.send .msg{display:block;margin-top:8px;font-weight:800;}
+.send .msg.ok{color:#0F6B60;} .send .msg.bad{color:#BE3E1B;}
+.send .hint{font-size:12px;color:var(--soft);}
+@media (max-width:640px){.send .row{grid-template-columns:1fr;}}
+
+/* みんなの結果 */
+.live{margin-top:14px;padding:14px 16px;background:#fff;border:1px solid var(--line);border-top:4px solid #1668B5;border-radius:8px;font-size:12.8px;}
+.live h4{margin:0 0 6px;font-size:14px;}
+.lstat{font-size:12px;color:var(--soft);margin-bottom:6px;}
+.live .wait{color:#8A6200;font-weight:700;}
+.bars .b{display:grid;grid-template-columns:9em 1fr 3em;gap:8px;align-items:center;margin:3px 0;}
+.bars .b .l{font-weight:700;font-size:12.4px;}
+.bars .b .t{height:16px;background:#eef1f5;border-radius:4px;overflow:hidden;}
+.bars .b .t i{display:block;height:100%;background:#1668B5;transition:width .6s;}
+.bars .b.am .t i{background:#E8A317;}
+.bars .b.tl .t i{background:#4FA8A0;}
+.bars .b .n{text-align:right;font-weight:800;font-family:"SFMono-Regular",Consolas,Menlo,monospace;}
+.cmp3 .grp{padding:6px 0;border-top:1px dashed #d9dee5;}
+.cmp3 .grp:first-of-type{border-top:0;}
+.cmp3 .gl{font-weight:800;font-size:12.6px;margin-bottom:2px;}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:11.8px;margin:2px 0 8px;}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px;background:#1668B5;}
+.legend .am::before{background:#E8A317;} .legend .tl::before{background:#4FA8A0;}
+.prog{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:6px;}
+.prog div{background:#E6F1FB;border:1px solid #B6D6EF;border-radius:8px;padding:8px 10px;text-align:center;}
+.prog b{display:block;font-size:20px;color:#0E4A82;font-family:"SFMono-Regular",Consolas,Menlo,monospace;}
+.prog span{font-size:11.5px;color:#0E4A82;font-weight:700;}
+.bignum{font-size:22px;font-weight:800;color:#0E4A82;font-family:"SFMono-Regular",Consolas,Menlo,monospace;}
+@media (max-width:640px){.prog{grid-template-columns:repeat(2,1fr);}.bars .b{grid-template-columns:7em 1fr 2.6em;}}
+
+/* 止まったらボタン（右下に固定） */
+.help{position:fixed;right:14px;bottom:14px;z-index:80;font-size:13px;}
+.help .open{font:inherit;font-weight:800;font-size:14px;padding:10px 16px;border-radius:24px;border:0;background:#E8A317;color:#1C2027;box-shadow:0 3px 10px rgba(0,0,0,.18);cursor:pointer;}
+.help .open.on{background:#BE3E1B;color:#fff;}
+.help .panel{display:none;position:absolute;right:0;bottom:52px;width:300px;max-width:calc(100vw - 28px);background:#fff;border:2px solid #E8A317;border-radius:12px;padding:12px 14px;box-shadow:0 6px 20px rgba(0,0,0,.18);}
+.help.show .panel{display:block;}
+.help select{font:inherit;font-size:14px;width:100%;padding:6px;border:1.5px solid #94a3b8;border-radius:7px;margin:6px 0;}
+.help button.s{font:inherit;font-weight:800;padding:7px 14px;border-radius:8px;border:0;background:#E8A317;color:#1C2027;cursor:pointer;margin-right:6px;}
+.help button.r{font:inherit;font-weight:800;padding:7px 14px;border-radius:8px;border:1.5px solid #0F6B60;background:#fff;color:#0F6B60;cursor:pointer;}
+.help .msg{display:block;margin-top:6px;font-weight:700;font-size:12.4px;}
+.help .shint{display:block;margin-top:6px;font-size:12px;color:#7a4b00;}
+@media print{.help,.send,.me{display:none;}}
+
+/* 送る欄と全員の状況を横に並べる（狭い画面では縦） */
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start;margin-top:16px;}
+.pair>.send,.pair>.live{margin-top:0;}
+.pair .send .row{grid-template-columns:1fr;gap:4px;}
+.pair .live{position:sticky;top:64px;}
+.lstat{font-size:12px;font-weight:700;color:#0E4A82;background:#E6F1FB;border-radius:6px;padding:3px 9px;display:inline-block;margin:0 0 8px;}
+.lockmsg{display:none;margin:6px 0;color:#6b5a4a;font-weight:700;}
+.live.locked .lockmsg{display:block;}
+.live.locked [data-show]:not(.lstat), .live.locked .lstat{display:none;}
+.live.flash{animation:flash 1.4s ease-out;}
+@keyframes flash{0%{box-shadow:0 0 0 4px #E8A317;}100%{box-shadow:0 0 0 0 rgba(232,163,23,0);}}
+@media (max-width:760px){.pair{grid-template-columns:1fr;}.pair .live{position:static;}}
+
+/* 学籍番号の欄の右：入れた人数 */
+.me{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;}
+.me .mel{flex:1 1 320px;min-width:0;}
+.me .mer{flex:0 0 auto;min-width:150px;text-align:center;background:#E6F1FB;border:1px solid #B6D6EF;border-radius:10px;padding:8px 14px;color:#0E4A82;font-size:12.5px;font-weight:700;line-height:1.5;}
+.me .mer .bignum{font-size:26px;}
+.me .mer .t{display:block;font-size:11px;font-weight:600;color:#5a6a7a;}
+.me .msg.bad{color:#BE3E1B;font-weight:800;margin-left:8px;}
+@media (max-width:640px){.me .mer{flex:1 1 100%;}}
+
+/* ---- 第6週目の week06.css を写したもの（第7週目でも同じ）：ヘッダの移動リンクと時計（tkoita/Exp の render.py の PREV・NEXT・CLOCK と同じ形）、手順ごとの「できた」 ---- */
+
+/* 左上：科目全体のページへのリンク ＋ その下に「← 第5週目の資料」 */
+.topnav .inner{height:auto;min-height:54px;padding:5px 0;}
+.brandstack{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-start;gap:2px;}
+.brandstack a.brand{color:inherit;text-decoration:none;}
+.brandstack a.brand:hover{text-decoration:underline;text-underline-offset:3px;}
+.brandstack .prev{font-size:11.5px;font-weight:800;color:#0F6B60;text-decoration:none;white-space:nowrap;line-height:1.2;}
+.brandstack .prev:hover{text-decoration:underline;text-underline-offset:3px;}
+@media (max-width:640px){.brandstack{flex:0 1 auto;min-width:0;}.brandstack .prev{font-size:11px;}.brandstack .brand{white-space:normal;font-size:11.5px;line-height:1.35;}}
+
+/* 右上：ボタン ＋ その下に「中間レポート →」 ＋ 時計（いま見ている節の残り時間の横棒） */
+.gostack{position:relative;flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:3px;}
+.gostack .next{font-size:11.5px;font-weight:800;color:#0F6B60;text-decoration:none;white-space:nowrap;line-height:1.2;}
+.gostack .next:hover{text-decoration:underline;text-underline-offset:3px;}
+.nowclock{position:absolute;right:0;top:calc(100% + 9px);z-index:5;font-size:12px;font-weight:800;color:#3d4957;background:#fff;border:1px solid #c2cbd6;box-shadow:0 2px 6px rgba(20,30,45,.12);white-space:nowrap;line-height:1.3;font-variant-numeric:tabular-nums;border-radius:6px;padding:2px 8px;}
+.nowclock .ncm{font-weight:700;margin-left:5px;}
+.nowclock .ncd{display:block;text-align:right;font-weight:800;color:#0F6B60;}
+.nowclock .ncd:empty{display:none;}
+.nowclock .ncb{display:block;min-width:132px;height:7px;margin:3px 0;border-radius:4px;background:#e2e8f0;overflow:hidden;}
+.nowclock .ncb i{display:block;height:100%;width:100%;border-radius:4px;background:#94a3b8;transition:width .6s linear;}
+.nowclock .ncb.run i{background:#1668B5;}
+.nowclock .ncb.soon i{background:#E8A317;}
+.nowclock .ncb.over i{background:#BE3E1B;}
+.nowclock.over .ncb{background:#FAE5DD;}
+.nowclock.soon{background:#FDF0D4;border-color:#E8A317;color:#6B4D00;}
+.nowclock.over{background:#FAE5DD;border-color:#BE3E1B;color:#8C2D12;}
+@media (max-width:640px){.nowclock .ncm{display:block;margin-left:0;text-align:right;}}
+@media print{.brandstack .prev,.gostack .next,.nowclock{display:none!important;}}
+
+/* 手順ごとの「できた」「ここで止まった」（tkoita/Exp の live.css をこの科目の青とアンバーにしたもの） */
+.stepcheck{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:14px 0 18px;padding:9px 14px;border:1.5px dashed #1668B5;border-radius:10px;background:#F5F9FE;font-size:13px;}
+.stepcheck .sl{font-weight:800;color:#0E4A82;margin-right:4px;}
+.stepcheck button{font:inherit;font-weight:800;font-size:13.5px;padding:6px 16px;border-radius:8px;cursor:pointer;}
+.stepcheck button:disabled{opacity:.55;cursor:default;}
+.stepcheck .sdone{border:0;background:#1668B5;color:#fff;}
+.stepcheck .sstuck{border:1.5px solid #E8A317;background:#fff;color:#6B4D00;}
+.stepcheck .scount{font-size:12.4px;color:#334155;}
+.stepcheck .scount b{font-size:15px;font-variant-numeric:tabular-nums;}
+.stepcheck .scount .red{color:#BE3E1B;}
+.stepcheck.done{border-style:solid;background:#E6F1FB;}
+.stepcheck .shint{font-size:12px;color:#6B4D00;}
+.stepcheck .selapsed{flex-basis:100%;font-size:12.4px;color:#475569;}
+.stepcheck .selapsed b{font-variant-numeric:tabular-nums;color:#0E4A82;}
+.stepcheck .msg{flex-basis:100%;font-size:12.4px;font-weight:800;}
+.stepcheck .msg:empty{display:none;}
+.stepcheck .msg.ok{color:#0F6B60;} .stepcheck .msg.bad{color:#BE3E1B;}
+.prog.p8{grid-template-columns:repeat(3,1fr);}
+@media print{.stepcheck,.live{display:none!important;}}
+
+/* 先週の質問に答える */
+.qa{margin-top:10px;border:1px solid var(--line);border-radius:8px;background:#fff;}
+.qa .q{padding:9px 14px;background:#FDF0D4;border-bottom:1px solid #EFD193;border-radius:8px 8px 0 0;font-weight:800;font-size:13px;color:#6B4D00;}
+.qa .a{padding:10px 14px;font-size:13px;line-height:1.8;}
+
+/* 「送ってから開く」の折り畳み */
+details.ans{margin-top:12px;border:1px solid #EFD193;border-radius:8px;background:#FFFBF0;font-size:13px;line-height:1.8;}
+details.ans summary{cursor:pointer;padding:8px 14px;font-weight:800;color:#6B4D00;}
+details.ans>div{padding:0 14px 12px;}
+
+/* 図（SVG。_build/figs.py）。2026-11-14 */
+.figure.fg{margin-top:14px;padding:12px 14px 8px;}
+.figure.fg svg{width:100%;height:auto;min-width:560px;font-family:inherit;}
+.figure.fg .cap{margin-top:6px;}
+.figure.fg .cap b{color:var(--ink);}
+.figure.fg .cap code{font-size:11.5px;}
+details.ans .figure.fg{margin:10px 0 0;}
+@media print{.figure.fg{break-inside:avoid;}}
+
+
+/* コードの枠にファイル名の帯（CONVENTIONS 1-14。2026-11-29） */
+pre[data-file]::before{content:attr(data-file);display:block;margin:-18px -20px 12px;padding:5px 12px;background:#e4e7eb;border-bottom:1px solid var(--line);color:#323f4b;font-size:12.5px;font-weight:800;}
+pre[data-kind=term]::before{background:#323f4b;color:#fff;border-bottom-color:#323f4b;}
+details.ans .iboard{margin-top:10px;}
+@media (max-width:640px){pre[data-file]::before{margin:-15px -15px 10px;}}
+
+/* ---- 第7週目：inode ボード（名前の表と、番号の付いた箱を見る練習用の端末）。原本は week07/_build/board.js ---- */
+/* 色：青＝名前の表（ディレクトリ）／アンバー＝箱（inode）／緑＝シンボリックリンク（名前を書いた紙）／赤＝消えた・行き先がない */
+.iboard{--b:#1668B5;--bd:#0E4A82;--bl:#E6F1FB;--a:#E8A317;--ad:#8A6200;--al:#FDF0D4;--t:#0F6B60;--tl:#E3F5F2;--r:#BE3E1B;--rl:#FAE5DD;
+  margin:14px 0 6px;border:2px solid #323f4b;border-radius:12px;background:#fff;overflow:hidden;font-size:13px;}
+.iboard *{box-sizing:border-box;}
+.iboard .ib-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 12px;background:#323f4b;color:#fff;}
+.iboard .ib-head b{font-size:14px;letter-spacing:.02em;}
+.iboard .ib-head .ib-sub{font-size:11.5px;color:#cbd5e1;}
+.iboard .ib-head .ib-reset{margin-left:auto;font:inherit;font-size:12px;font-weight:800;padding:4px 12px;border-radius:7px;border:1px solid #94a3b8;background:#fff;color:#323f4b;cursor:pointer;}
+.iboard .ib-chips{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px;background:#f1f5f9;border-bottom:1px solid #cbd5e1;align-items:center;}
+.iboard .ib-chips .ib-cl{font-size:11.5px;font-weight:800;color:#52606d;margin-right:2px;}
+.iboard .ib-chips button{font-family:SFMono-Regular,Consolas,Menlo,"DejaVu Sans Mono",monospace;font-size:12px;font-weight:700;padding:3px 9px;border-radius:6px;border:1px solid #94a3b8;background:#fff;color:#1f2933;cursor:pointer;}
+.iboard .ib-chips button.did{background:#e2e8f0;color:#64748b;border-color:#cbd5e1;}
+.iboard .ib-chips button.nextc{border-color:var(--a);background:var(--al);box-shadow:0 0 0 2px rgba(232,163,23,.35);}
+.iboard .ib-body{display:grid;grid-template-columns:minmax(0,42%) minmax(0,58%);}
+@media (max-width:760px){.iboard .ib-body{grid-template-columns:1fr;}.iboard .ib-term{min-height:200px;max-height:300px;}}
+@media (max-width:480px){.iboard .ib-cols{column-gap:34px;}.iboard .ib-box .bk{display:none;}}
+
+/* 左：練習用の端末 */
+.iboard .ib-term{background:#1b2430;color:#e2e8f0;font-family:SFMono-Regular,Consolas,Menlo,"DejaVu Sans Mono",monospace;font-size:12.5px;line-height:1.55;
+  padding:10px 12px;min-height:330px;max-height:440px;overflow-y:auto;cursor:text;}
+.iboard .ib-term .ib-out{white-space:pre-wrap;word-break:break-all;}
+.iboard .ib-term .ib-out .c{color:#fff;font-weight:700;}
+.iboard .ib-term .ib-out .p{color:#7dd3fc;}
+.iboard .ib-term .ib-out .e{color:#fca5a5;}
+.iboard .ib-term .ib-out .n{color:#94a3b8;}
+.iboard .ib-term .ib-out .hi{color:#fcd34d;font-weight:700;}
+.iboard .ib-line{display:flex;align-items:center;gap:6px;}
+.iboard .ib-line .p{color:#7dd3fc;white-space:nowrap;}
+.iboard .ib-line input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:#fff;font:inherit;font-weight:700;caret-color:#fcd34d;padding:2px 0;}
+.iboard .ib-line input::placeholder{color:#64748b;font-weight:400;}
+
+/* 右：名前の表と箱 */
+.iboard .ib-vis{position:relative;padding:12px 12px 10px;background:#fbfcfe;min-height:330px;}
+.iboard .ib-cols{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);column-gap:56px;align-items:start;z-index:1;}
+.iboard .ib-cap{font-size:11.5px;font-weight:800;margin:0 0 6px;display:flex;align-items:center;gap:6px;}
+.iboard .ib-cap i{display:inline-block;width:12px;height:12px;border-radius:3px;}
+.iboard .ib-dir .ib-cap{color:var(--bd);} .iboard .ib-dir .ib-cap i{background:var(--b);}
+.iboard .ib-boxes .ib-cap{color:var(--ad);} .iboard .ib-boxes .ib-cap i{background:var(--a);}
+.iboard .ib-dirpath{font-family:SFMono-Regular,Consolas,Menlo,monospace;font-size:11px;color:#52606d;font-weight:700;margin:-3px 0 6px;}
+.iboard table.ib-tab{width:100%;border-collapse:separate;border-spacing:0;border:2px solid var(--b);border-radius:9px;overflow:hidden;background:#fff;}
+.iboard table.ib-tab th{background:var(--b);color:#fff;font-size:11.5px;padding:4px 8px;text-align:left;}
+.iboard table.ib-tab td{padding:6px 8px;border-top:1px solid #d6e4f2;font-family:SFMono-Regular,Consolas,Menlo,monospace;font-weight:700;font-size:12.5px;transition:background .5s;}
+.iboard table.ib-tab td.ino{text-align:right;color:var(--bd);width:48px;}
+.iboard table.ib-tab tr.empty td{color:#94a3b8;font-family:inherit;font-weight:600;font-size:12px;text-align:center;}
+.iboard table.ib-tab tr.new td{animation:ibIn .6s ease-out;}
+.iboard table.ib-tab tr.hot td{background:var(--al);}
+.iboard table.ib-tab tr.gone td{background:var(--rl);color:var(--r);text-decoration:line-through;}
+.iboard table.ib-tab tr.gone td.ino{color:var(--r);}
+
+.iboard .ib-box{position:relative;border:2px solid var(--a);border-radius:10px;background:var(--al);padding:6px 9px 7px;margin-bottom:12px;transition:box-shadow .4s,opacity .5s;}
+.iboard .ib-box .bh{display:flex;align-items:baseline;gap:6px;}
+.iboard .ib-box .bn{font-family:SFMono-Regular,Consolas,Menlo,monospace;font-size:15px;font-weight:800;color:var(--ad);}
+.iboard .ib-box .bk{font-size:11px;font-weight:800;color:#52606d;}
+.iboard .ib-box .bl{margin-left:auto;font-size:11px;font-weight:800;color:#52606d;white-space:nowrap;}
+.iboard .ib-box .bl b{display:inline-block;min-width:22px;text-align:center;font-size:15px;color:#fff;background:var(--ad);border-radius:6px;padding:0 5px;margin-left:3px;}
+.iboard .ib-box .bd{margin-top:4px;font-family:SFMono-Regular,Consolas,Menlo,monospace;font-size:12px;font-weight:700;background:#fff;border:1px solid #EFD193;border-radius:6px;padding:3px 7px;word-break:break-all;}
+.iboard .ib-box .bd .sz{float:right;color:#8a99ab;font-weight:600;margin-left:6px;}
+.iboard .ib-box.link{border-color:var(--t);border-style:dashed;background:var(--tl);}
+.iboard .ib-box.link .bn{color:var(--t);}
+.iboard .ib-box.link .bl b{background:var(--t);}
+.iboard .ib-box.link .bd{border-color:#A8DCD4;}
+.iboard .ib-box.link.dangling{border-color:var(--r);background:var(--rl);}
+.iboard .ib-box.link.dangling .bd{border-color:#EDBCA9;color:var(--r);}
+.iboard .ib-box .warn{display:block;margin-top:3px;font-size:11px;font-weight:800;color:var(--r);}
+.iboard .ib-box.new{animation:ibIn .6s ease-out;}
+.iboard .ib-box.hot{box-shadow:0 0 0 4px rgba(232,163,23,.45);}
+.iboard .ib-box.read{box-shadow:0 0 0 4px rgba(15,107,96,.35);}
+.iboard .ib-box.gone{border-color:var(--r);background:var(--rl);opacity:.75;}
+.iboard .ib-box.gone .bn,.iboard .ib-box.gone .bd{color:var(--r);text-decoration:line-through;}
+.iboard .ib-box.gone .bl b{background:var(--r);}
+.iboard .ib-box.gone::after{content:"リンク数 0 → 箱も消えた";position:absolute;right:8px;bottom:-9px;font-size:10.5px;font-weight:800;color:#fff;background:var(--r);border-radius:5px;padding:0 6px;}
+.iboard .ib-nobox{font-size:12px;color:#94a3b8;font-weight:600;border:2px dashed #e2c98d;border-radius:10px;padding:14px;text-align:center;}
+.iboard svg.ib-arrows{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:visible;}
+@keyframes ibIn{from{opacity:0;transform:translateY(-6px);}to{opacity:1;transform:none;}}
+
+/* 下：いまの1手で起きたこと */
+.iboard .ib-say{border-top:1px solid #cbd5e1;background:#FFFBF0;padding:9px 14px;font-size:13px;line-height:1.75;min-height:46px;}
+.iboard .ib-say .k{display:inline-block;font-size:11px;font-weight:800;color:#fff;background:#323f4b;border-radius:5px;padding:0 7px;margin-right:6px;}
+.iboard .ib-say code{font-size:12px;}
+.iboard .ib-say b{color:#1f2933;}
+.iboard .ib-say .r{color:var(--r);font-weight:800;}
+.iboard .ib-note{font-size:11.5px;color:#52606d;padding:5px 14px 8px;background:#fff;border-top:1px dashed #e2e8f0;}
+@media print{.iboard .ib-chips,.iboard .ib-line{display:none;}.iboard .ib-term{max-height:none;}}
+
+</style></head><body>
+<header class="topnav">
+  <div class="inner">
+    <div class="brandstack"><a class="brand" href="index.html" title="システムプログラミングの資料一覧へ">第7週目 授業資料：名前と中身は別物<span>システムプログラミング</span></a><a class="prev" href="第6週目_授業資料_失敗を確かめる.html">← 第6週目の資料</a></div>
+    <style>.midstack{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;}.midstack .links{width:100%;}.midstack .mid{font-size:11.5px;font-weight:800;color:#0f766e;text-decoration:none;white-space:nowrap;line-height:1.2;}.midstack .mid:hover{text-decoration:underline;text-underline-offset:3px;}@media print{.midstack .mid{display:none!important;}}</style>
+    <div class="midstack">
+    <div class="links">
+      <a href="#intro">今日の90分</a>
+      <a href="#lecture">講義</a>
+      <a href="#exA">演習A</a>
+      <a href="#exB">演習B</a>
+      <a href="#exC">演習C</a>
+      <a href="#exD">演習D</a>
+      <a href="#wrap">まとめ</a>
+      <a href="#ref">困ったとき</a>
+    </div>
+    <a class="mid" href="#board">みんなの進み具合 ↓</a>
+    </div>
+    <div class="gostack"><a class="go" href="#wrap">まとめ（1文を送る）</a><a class="next" href="index.html">資料の一覧 →</a><span class="nowclock" aria-live="off"><span class="ncb" title="いま見ている節の残り時間"><i></i></span><b class="nct">--:--</b><span class="ncm"></span><span class="ncd"></span></span></div>
+  </div>
+</header>
+
+<section class="topnotice" id="top">
+  <h2>★ 今日の90分で、必ずやること（3つ）</h2>
+  <ol>
+    <li><b><code>ln</code> で名前を2つにし、<code>ls -li</code> で「番号が同じ・リンク数が 2」を本物の端末で確かめる</b>（演習A）</li>
+    <li><b><code>memo.txt</code> を <code>rm</code> しても <code>copy.txt</code> で読めること、シンボリックリンクは読めなくなることを確かめる</b>（演習B）</li>
+    <li><b><code>mystat</code> で番号とリンク数を自分で聞き、「消したのになぜ読めたのか」を1文で送る</b>（演習C・まとめ。最後に1分のアンケートも）</li>
+  </ol>
+  <p>この3つが終われば<b>今日は合格</b>です（<b>提出物はありません</b>）。終わるたびに演習の下の欄から送ると、みんなの結果がその場で出ます（人数だけ。名前は出ません）。</p>
+  <div class="me">
+    <div class="mel">
+    <label>自分の学籍番号</label><input name="sid" inputmode="numeric" autocomplete="off" placeholder="1116240000"><span class="ok"></span>
+    <div class="passrow"><label>合言葉</label><input name="pass" autocomplete="off"> <span class="hint">教室で伝えます</span></div>
+    </div>
+    <div class="mer" data-show="joined"></div>
+  </div>
+  <div class="axis" style="margin-top:12px;"><b>仮想Linuxを起動してください。</b>資料のコマンドやプログラムを、そのまま端末やエディタに貼れます。<b>今日は、この資料の中の「inode ボード」（練習用の端末）と、仮想Linuxの本物の端末を行き来します。</b></div>
+  <div class="axis" style="margin-top:8px;"><b>手順の下の「できた」「ここで止まった」と、右下の「止まったら押す」を使ってください。</b>止まっている場所が先生に届きます。<b>状態が変わったら（直った・また止まった・別の所で止まった）、そのたびにボタンを押し直してください。</b></div>
+</section>
+
+<!-- ============================ INTRO ============================ -->
+<section class="sheet i1" id="intro">
+  <div class="eyebrow">INTRO<span class="badge">9:00〜10:30</span></div>
+  <h1>名前と中身は別物</h1>
+  <p class="lead">ファイルの名前は、ディレクトリという<b>表の1行</b>にすぎません。中身は、<b>番号の付いた箱（inode）</b>の側にあります。新しく覚えるのは<b>「名前 → 番号 → 箱」の1本の線</b>だけです。</p>
+  <div class="figure fg" id="fig-today"><svg viewBox="0 0 720 208" role="img" aria-label="今日の3つ：A 見る、B 壊す、C 確かめる"><rect x="8" y="6" width="220" height="196" rx="14" fill="#E6F1FB" stroke="#B6D6EF" stroke-width="1.6"/><circle cx="34" cy="30" r="15" fill="#0E4A82"/><text x="34.0" y="35.5" font-size="16" font-weight="800" fill="#fff" text-anchor="middle">A</text><text x="56.0" y="37.0" font-size="19" font-weight="800" fill="#0E4A82" text-anchor="start">見る</text><text x="118.0" y="190.0" font-size="12.5" font-weight="700" fill="#1f2933" text-anchor="middle">名前を2つにしても、箱は1つ</text><path d="M235,94 l9,11 l-9,11" fill="none" stroke="#94a3b8" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="250" y="6" width="220" height="196" rx="14" fill="#FAE5DD" stroke="#EDBCA9" stroke-width="1.6"/><circle cx="276" cy="30" r="15" fill="#8C2D12"/><text x="276.0" y="35.5" font-size="16" font-weight="800" fill="#fff" text-anchor="middle">B</text><text x="298.0" y="37.0" font-size="19" font-weight="800" fill="#8C2D12" text-anchor="start">壊す</text><text x="360.0" y="190.0" font-size="12.5" font-weight="700" fill="#1f2933" text-anchor="middle">消したのに読める／読めない</text><path d="M477,94 l9,11 l-9,11" fill="none" stroke="#94a3b8" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="492" y="6" width="220" height="196" rx="14" fill="#E3F5F2" stroke="#A8DCD4" stroke-width="1.6"/><circle cx="518" cy="30" r="15" fill="#0A4A42"/><text x="518.0" y="35.5" font-size="16" font-weight="800" fill="#fff" text-anchor="middle">C</text><text x="540.0" y="37.0" font-size="19" font-weight="800" fill="#0A4A42" text-anchor="start">確かめる</text><text x="602.0" y="190.0" font-size="12.5" font-weight="700" fill="#1f2933" text-anchor="middle">自分のプログラムで番号を聞く</text><rect x="18" y="62" width="118" height="80" rx="9" fill="#fff" stroke="#1668B5" stroke-width="2.2"/><path d="M18,71 a9,9 0 0 1 9,-9 h100 a9,9 0 0 1 9,9 v15 h-118 z" fill="#1668B5"/><text x="28.0" y="78.5" font-size="11.5" font-weight="800" fill="#fff" text-anchor="start">名前</text><text x="126.0" y="78.5" font-size="11.5" font-weight="800" fill="#fff" text-anchor="end">番号</text><text x="28.0" y="104.5" font-size="13" font-weight="800" fill="#1f2933" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="62.4" lengthAdjust="spacing">memo.txt</text><text x="126.0" y="104.5" font-size="13" font-weight="800" fill="#0E4A82" text-anchor="end" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="23.4" lengthAdjust="spacing">101</text><line x1="19" y1="114" x2="135" y2="114" stroke="#d6e4f2" stroke-width="1"/><rect x="19.5" y="114.5" width="115" height="26.5" fill="#FDF0D4"/><text x="28.0" y="132.5" font-size="13" font-weight="800" fill="#1f2933" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="62.4" lengthAdjust="spacing">copy.txt</text><text x="126.0" y="132.5" font-size="13" font-weight="800" fill="#0E4A82" text-anchor="end" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="23.4" lengthAdjust="spacing">101</text><rect x="154" y="78" width="66" height="62" rx="10" fill="#FDF0D4" stroke="#E8A317" stroke-width="2.2"/><text x="162.0" y="98.0" font-size="12.5" font-weight="800" fill="#8A6200" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="22.5" lengthAdjust="spacing">101</text><rect x="190" y="84" width="22" height="18" rx="5" fill="#8A6200"/><text x="201.0" y="98.0" font-size="13" font-weight="800" fill="#fff" text-anchor="middle">2</text><rect x="162" y="109" width="50" height="22" rx="5" fill="#fff" stroke="#EFD193"/><text x="169.0" y="124.5" font-size="12" font-weight="700" fill="#1f2933" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="36.0" lengthAdjust="spacing">hello</text><circle cx="136" cy="100.0" r="3.4" fill="#1668B5"/><path d="M136,100.0 C145.0,100.0 145.0,96 145,96" fill="none" stroke="#1668B5" stroke-width="2.6"/><polygon points="154,96 144,90.5 144,101.5" fill="#1668B5"/><circle cx="136" cy="128.0" r="3.4" fill="#1668B5"/><path d="M136,128.0 C145.0,128.0 145.0,96 145,96" fill="none" stroke="#1668B5" stroke-width="2.6"/><polygon points="154,96 144,90.5 144,101.5" fill="#1668B5"/><rect x="260" y="62" width="118" height="80" rx="9" fill="#fff" stroke="#1668B5" stroke-width="2.2"/><path d="M260,71 a9,9 0 0 1 9,-9 h100 a9,9 0 0 1 9,9 v15 h-118 z" fill="#1668B5"/><text x="270.0" y="78.5" font-size="11.5" font-weight="800" fill="#fff" text-anchor="start">名前</text><text x="368.0" y="78.5" font-size="11.5" font-weight="800" fill="#fff" text-anchor="end">番号</text><rect x="261.5" y="86.5" width="115" height="26.5" fill="#FAE5DD" rx="0"/><text x="270.0" y="104.5" font-size="13" font-weight="800" fill="#BE3E1B" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="62.4" lengthAdjust="spacing">memo.txt</text><text x="368.0" y="104.5" font-size="13" font-weight="800" fill="#BE3E1B" text-anchor="end" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="23.4" lengthAdjust="spacing">101</text><line x1="268" y1="100.0" x2="370" y2="100.0" stroke="#BE3E1B" stroke-width="2"/><line x1="261" y1="114" x2="377" y2="114" stroke="#d6e4f2" stroke-width="1"/><text x="270.0" y="132.5" font-size="13" font-weight="800" fill="#1f2933" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="62.4" lengthAdjust="spacing">copy.txt</text><text x="368.0" y="132.5" font-size="13" font-weight="800" fill="#0E4A82" text-anchor="end" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="23.4" lengthAdjust="spacing">101</text><rect x="396" y="78" width="66" height="62" rx="10" fill="#FDF0D4" stroke="#E8A317" stroke-width="2.2"/><text x="404.0" y="98.0" font-size="12.5" font-weight="800" fill="#8A6200" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="22.5" lengthAdjust="spacing">101</text><rect x="432" y="84" width="22" height="18" rx="5" fill="#8A6200"/><text x="443.0" y="98.0" font-size="13" font-weight="800" fill="#fff" text-anchor="middle">1</text><rect x="404" y="109" width="50" height="22" rx="5" fill="#fff" stroke="#EFD193"/><text x="411.0" y="124.5" font-size="12" font-weight="700" fill="#1f2933" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="36.0" lengthAdjust="spacing">hello</text><circle cx="378" cy="128.0" r="3.4" fill="#1668B5"/><path d="M378,128.0 C387.0,128.0 387.0,96 387,96" fill="none" stroke="#1668B5" stroke-width="2.6"/><polygon points="396,96 386,90.5 386,101.5" fill="#1668B5"/><text x="429.0" y="160.0" font-size="12.5" font-weight="800" fill="#8A6200" text-anchor="middle">まだある</text><g transform="translate(538.0,110.0) scale(0.7)"><line x1="0" y1="-32" x2="0" y2="-43" stroke="#0E4A82" stroke-width="3"/><circle cx="0" cy="-46" r="4.5" fill="#0E4A82"/><rect x="-23" y="29" width="15" height="10" rx="3" fill="#0E4A82"/><rect x="8" y="29" width="15" height="10" rx="3" fill="#0E4A82"/><rect x="-36" y="-32" width="72" height="64" rx="16" fill="#1668B5"/><rect x="-27" y="-23" width="54" height="40" rx="11" fill="#fff"/><circle cx="-7.8" cy="-8.0" r="4.6" fill="#1f2933"/><circle cx="14.2" cy="-8.0" r="4.6" fill="#1f2933"/><ellipse cx="0" cy="7" rx="6.5" ry="5" fill="#1f2933"/></g><text x="538.0" y="154.3" font-size="13" font-weight="800" fill="#0E4A82" text-anchor="middle" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="46.8" lengthAdjust="spacing">mystat</text><rect x="602" y="64" width="96" height="62" rx="10" fill="#FDF0D4" stroke="#E8A317" stroke-width="2.2"/><text x="610.0" y="84.0" font-size="12.5" font-weight="800" fill="#8A6200" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="22.5" lengthAdjust="spacing">101</text><rect x="668" y="70" width="22" height="18" rx="5" fill="#8A6200"/><text x="679.0" y="84.0" font-size="13" font-weight="800" fill="#fff" text-anchor="middle">2</text><rect x="610" y="95" width="80" height="22" rx="5" fill="#fff" stroke="#EFD193"/><text x="617.0" y="110.5" font-size="12" font-weight="700" fill="#1f2933" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="36.0" lengthAdjust="spacing">hello</text><g opacity="1"><path d="M568.0,96.0 Q583.0,96.0 586.8,96.0" fill="none" stroke="#1668B5" stroke-width="3.2" stroke-linecap="round"/><polygon points="598.0,96.0 586.8,102.5 586.8,89.5" fill="#1668B5"/></g><rect x="576" y="138" width="128" height="26" rx="8" fill="#fff" stroke="#0F6B60" stroke-width="1.6"/><text x="640.0" y="156.0" font-size="12" font-weight="800" fill="#0A4A42" text-anchor="middle">番号101 リンク数2</text></svg><p class="cap">今日の3つ。<b>青＝名前の表（ディレクトリ）</b>、<b>アンバー＝番号の付いた箱（inode）</b>。この色は、inode ボードと同じで、最後まで変わりません。</p></div>
+  <div class="meta">
+    <span><b>作業場所</b> <code>~/syspro/week08</code></span>
+    <span><b>環境</b> 仮想Linux のターミナル ／ この資料の inode ボード ／ gcc ／ strace</span>
+    <span><b>AI</b> 今日は使いません</span>
+    <span><b>教材</b> 教科書4章（ファイルシステム） ／ Linux標準教科書 5.6〜5.8</span>
+  </div>
+  <h2>今日の流れ</h2>
+  <div class="figure fg" id="fig-timebar"><svg viewBox="0 0 720 124" role="img" aria-label="今日の流れ：講義15分、演習A 20分、演習B 20分、演習C 17分、演習D 5分、まとめ13分"><defs><pattern id="tb-h" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#f1f5f9"/><rect width="3" height="7" fill="#cbd5e1"/></pattern></defs><rect x="20.0" y="30" width="110.3" height="46" rx="8" fill="#1668B5"/><text x="75.2" y="51.0" font-size="14" font-weight="800" fill="#fff" text-anchor="middle">講義</text><text x="75.2" y="68.0" font-size="11.5" font-weight="700" fill="#fff" text-anchor="middle">15分</text><text x="75.2" y="22.0" font-size="12" font-weight="700" fill="#1f2933" text-anchor="middle">名前と箱</text><line x1="20.0" y1="78" x2="20.0" y2="86" stroke="#94a3b8" stroke-width="1.5"/><text x="20.0" y="99.0" font-size="11.5" font-weight="700" fill="#52606d" text-anchor="start">9:00</text><rect x="133.3" y="30" width="148.1" height="46" rx="8" fill="#E8A317"/><text x="207.4" y="51.0" font-size="14" font-weight="800" fill="#2b1d00" text-anchor="middle">演習A</text><text x="207.4" y="68.0" font-size="11.5" font-weight="700" fill="#2b1d00" text-anchor="middle">20分</text><text x="207.4" y="22.0" font-size="12" font-weight="700" fill="#1f2933" text-anchor="middle">名前を2つに</text><line x1="133.3" y1="78" x2="133.3" y2="86" stroke="#94a3b8" stroke-width="1.5"/><text x="133.3" y="99.0" font-size="11.5" font-weight="700" fill="#52606d" text-anchor="middle">9:15</text><rect x="284.4" y="30" width="148.1" height="46" rx="8" fill="#BE3E1B"/><text x="358.5" y="51.0" font-size="14" font-weight="800" fill="#fff" text-anchor="middle">演習B</text><text x="358.5" y="68.0" font-size="11.5" font-weight="700" fill="#fff" text-anchor="middle">20分</text><text x="358.5" y="22.0" font-size="12" font-weight="700" fill="#1f2933" text-anchor="middle">消してみる</text><line x1="284.4" y1="78" x2="284.4" y2="86" stroke="#94a3b8" stroke-width="1.5"/><text x="284.4" y="99.0" font-size="11.5" font-weight="700" fill="#52606d" text-anchor="middle">9:35</text><rect x="435.6" y="30" width="125.4" height="46" rx="8" fill="#0F6B60"/><text x="498.3" y="51.0" font-size="14" font-weight="800" fill="#fff" text-anchor="middle">演習C</text><text x="498.3" y="68.0" font-size="11.5" font-weight="700" fill="#fff" text-anchor="middle">17分</text><text x="498.3" y="22.0" font-size="12" font-weight="700" fill="#1f2933" text-anchor="middle">mystat を書く</text><line x1="435.6" y1="78" x2="435.6" y2="86" stroke="#94a3b8" stroke-width="1.5"/><text x="435.6" y="99.0" font-size="11.5" font-weight="700" fill="#52606d" text-anchor="middle">9:55</text><rect x="564.0" y="30" width="34.8" height="46" rx="8" fill="url(#tb-h)" stroke="#94a3b8" stroke-width="1.5"/><text x="581.4" y="58.0" font-size="14" font-weight="800" fill="#334155" text-anchor="middle">D</text><line x1="564.0" y1="78" x2="564.0" y2="86" stroke="#94a3b8" stroke-width="1.5"/><text x="566.0" y="99.0" font-size="11.5" font-weight="700" fill="#52606d" text-anchor="end">10:12</text><rect x="601.8" y="30" width="95.2" height="46" rx="8" fill="#334155"/><text x="649.4" y="51.0" font-size="14" font-weight="800" fill="#fff" text-anchor="middle">まとめ</text><text x="649.4" y="68.0" font-size="11.5" font-weight="700" fill="#fff" text-anchor="middle">13分</text><text x="649.4" y="22.0" font-size="12" font-weight="700" fill="#1f2933" text-anchor="middle">1文を送る</text><line x1="601.8" y1="78" x2="601.8" y2="86" stroke="#94a3b8" stroke-width="1.5"/><text x="601.8" y="99.0" font-size="11.5" font-weight="700" fill="#52606d" text-anchor="start">10:17</text><line x1="697.0" y1="78" x2="697.0" y2="86" stroke="#94a3b8" stroke-width="1.5"/><text x="697.0" y="99.0" font-size="11.5" font-weight="700" fill="#52606d" text-anchor="end">10:30</text><text x="582.9" y="116.0" font-size="11.5" font-weight="800" fill="#334155" text-anchor="middle">余裕があれば</text></svg><p class="cap">幅が時間です。<b>斜線の D は、余裕があれば。</b></p></div>
+  <p class="note" style="margin-top:10px;">右上の時計の下の横棒は、<b>いま見ている節の残り時間</b>です（5分前に黄色、過ぎると赤）。</p>
+  <div class="foot">システムプログラミング ／ 第7週目 授業資料</div>
+</section>
+
+<!-- ============================ LECTURE ============================ -->
+<section class="sheet k2" id="lecture" data-start="9:00" data-end="9:15" data-label="講義">
+  <div class="eyebrow">LECTURE<span class="badge">9:00〜9:15</span></div>
+  <h1>講義：名前の表と、番号の付いた箱</h1>
+  <p class="lead">手は動かしません。メモも不要です（全部この資料にあります）。</p>
+
+  <h2>1-1 先週の質問に答える（3分）</h2>
+  <div class="qa"><div class="q">Q. 演習C の strace に、<code>write(2, …)</code> ではなく <code>write(3, …)</code> が出ました。環境のせいですか？</div>
+    <div class="a"><b>資料の出力例がまちがっていました。画面に出た 3 が正しい答えです。</b><code>perror</code> は、画面（端末）に出すとき、2番の<b>写し（空いている中でいちばん小さい 3 番）</b>を作ってそこに書き、閉じます。先週「write(2, …) は出なかった」と送った人が、画面どおりの答えでした。</div></div>
+  <div class="qa"><div class="q">Q. <code>perror(argv[1])</code> だけで、なぜ「: No such file or directory」まで出るのですか？</div>
+    <div class="a"><code>perror</code> は<b>「渡した文字」＋「: 」＋「直前に失敗した理由」</b>を2番に書く関数です。理由は、<code>-1</code> が返ったときにカーネルが残していく番号（<code>ENOENT</code> など）を、人の言葉に直したものです。</div></div>
+  <details class="ans"><summary>ほかの質問（参考）</summary><div>
+  <b>なぜ open ではなく openat と出るのか</b>：今の Linux では、<code>open</code> も中で <code>openat</code>（「どこから探すか」も渡せる新しい頼み方）を使っています。<br>
+  <b>strace はどうやって見ているのか</b>：カーネルにある「ほかのプログラムを見張る仕組み」（<code>ptrace</code>）を使い、頼みごとのたびにプログラムを止めて中身を読んでいます。<br>
+  <b><code>= 0</code> の 0 は何か</b>：カーネルの返事の数です。<code>close</code> の 0 は「成功」、<code>read</code> の 0 は「ファイルの終わり（もう読むものが無い）」です。キーボードの 0 番とは関係ありません。</div></details>
+
+  <h2>1-2 ファイルの名前は、表の1行</h2>
+  <div class="figure fg" id="fig-namebox"><svg viewBox="0 0 720 226" role="img" aria-label="思い込み：名前と中身は1つ。本当：名前の表の1行が、番号で箱を指している"><rect x="8" y="6" width="250" height="214" rx="14" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.6"/><text x="24.0" y="32.0" font-size="15" font-weight="800" fill="#334155" text-anchor="start">こう思っていた</text><rect x="272" y="6" width="440" height="214" rx="14" fill="#F8FBFE" stroke="#B6D6EF" stroke-width="1.6"/><text x="288.0" y="32.0" font-size="15" font-weight="800" fill="#0E4A82" text-anchor="start">本当は</text><g transform="translate(132.0,106.0) scale(1.5)"><path d="M-17,-22 h22 l12,12 v32 h-34 z" fill="#fff" stroke="#334155" stroke-width="2.4" stroke-linejoin="round"/><path d="M5,-22 v12 h12" fill="none" stroke="#334155" stroke-width="2"/><line x1="-10" y1="-4" x2="10" y2="-4" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/><line x1="-10" y1="2" x2="10" y2="2" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/><line x1="-10" y1="8" x2="10" y2="8" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/><line x1="-10" y1="14" x2="6" y2="14" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/></g><text x="132.0" y="170.0" font-size="15" font-weight="800" fill="#1f2933" text-anchor="middle" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="72.0" lengthAdjust="spacing">memo.txt</text><text x="132.0" y="198.0" font-size="12.5" font-weight="700" fill="#52606d" text-anchor="middle">名前と中身が、1つのかたまり</text><rect x="290" y="76" width="170" height="84" rx="9" fill="#fff" stroke="#1668B5" stroke-width="2.2"/><path d="M290,85 a9,9 0 0 1 9,-9 h152 a9,9 0 0 1 9,9 v15 h-170 z" fill="#1668B5"/><text x="300.0" y="92.5" font-size="11.5" font-weight="800" fill="#fff" text-anchor="start">名前</text><text x="450.0" y="92.5" font-size="11.5" font-weight="800" fill="#fff" text-anchor="end">番号</text><rect x="291.5" y="100.5" width="167" height="28.5" fill="#FDF0D4" rx="0"/><text x="300.0" y="119.5" font-size="13" font-weight="800" fill="#1f2933" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="62.4" lengthAdjust="spacing">memo.txt</text><text x="450.0" y="119.5" font-size="13" font-weight="800" fill="#0E4A82" text-anchor="end" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="23.4" lengthAdjust="spacing">101</text><line x1="291" y1="130" x2="459" y2="130" stroke="#d6e4f2" stroke-width="1"/><text x="300.0" y="149.5" font-size="13" font-weight="800" fill="#1f2933" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="85.8" lengthAdjust="spacing">numbers.txt</text><text x="450.0" y="149.5" font-size="13" font-weight="800" fill="#0E4A82" text-anchor="end" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="23.4" lengthAdjust="spacing">102</text><text x="290.0" y="66.0" font-size="12.5" font-weight="800" fill="#0E4A82" text-anchor="start">① 名前の表（ディレクトリ）</text><text x="520.0" y="66.0" font-size="12.5" font-weight="800" fill="#8A6200" text-anchor="start">② 番号の付いた箱（inode）</text><rect x="516" y="78" width="184" height="70" rx="13" fill="none" stroke="#E8A317" stroke-opacity=".45" stroke-width="5"/><rect x="520" y="82" width="176" height="62" rx="10" fill="#FDF0D4" stroke="#E8A317" stroke-width="2.2"/><text x="528.0" y="102.0" font-size="16" font-weight="800" fill="#8A6200" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="28.8" lengthAdjust="spacing">101</text><text x="662.0" y="101.0" font-size="11" font-weight="800" fill="#52606d" text-anchor="end">リンク数</text><rect x="666" y="88" width="22" height="18" rx="5" fill="#8A6200"/><text x="677.0" y="102.0" font-size="13" font-weight="800" fill="#fff" text-anchor="middle">1</text><rect x="528" y="113" width="160" height="22" rx="5" fill="#fff" stroke="#EFD193"/><text x="535.0" y="128.5" font-size="12" font-weight="700" fill="#1f2933" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="50.4" lengthAdjust="spacing">hello\n</text><circle cx="460" cy="115.0" r="3.4" fill="#1668B5"/><path d="M460,115.0 C490.0,115.0 490.0,100 511,100" fill="none" stroke="#1668B5" stroke-width="2.6"/><polygon points="520,100 510,94.5 510,105.5" fill="#1668B5"/><rect x="520" y="156" width="176" height="36" rx="10" fill="#FDF0D4" stroke="#EFD193" stroke-width="1.6" stroke-dasharray="4 4"/><text x="530.0" y="179.0" font-size="14" font-weight="800" fill="#8A6200" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="25.2" lengthAdjust="spacing">102</text><text x="566.0" y="179.0" font-size="11.5" font-weight="700" fill="#52606d" text-anchor="start">（numbers.txt の箱）</text><circle cx="460" cy="145.0" r="3.4" fill="#1668B5"/><path d="M460,145.0 C490.0,145.0 490.0,172 511,172" fill="none" stroke="#1668B5" stroke-width="2"/><polygon points="520,172 510,166.5 510,177.5" fill="#1668B5"/><text x="292.0" y="192.0" font-size="13" font-weight="800" fill="#0E4A82" text-anchor="start">名前は、表の1行にすぎない</text><text x="292.0" y="210.0" font-size="12.5" font-weight="700" fill="#8A6200" text-anchor="start">中身・大きさ・リンク数は、箱の側にある</text></svg><p class="cap"><b>ファイルの名前は、ディレクトリという「表」の1行です。</b>行には名前と番号だけが書いてあり、中身は<b>番号の付いた箱（inode）</b>の側にあります。<code>ls -i</code> は、この表の番号を出します。</p></div>
+  <p class="note" style="margin-top:10px;">ディレクトリは、<b>名前と番号を並べた表</b>です。番号の先にある箱（<b>inode</b>）に、中身・大きさ・<b>リンク数</b>（この箱を指している名前の数）が入っています。<code>ls -i</code> は表の番号を、<code>ls -l</code> は箱の中のリンク数を出します。</p>
+
+  <h2>1-3 今日の4つのコマンドを、この見方で読み直す</h2>
+  <table class="levels">
+    <thead><tr><th style="width:28%;">コマンド</th><th>名前の表</th><th>箱（inode）</th></tr></thead>
+    <tbody>
+      <tr><td><code>ln 元 新</code></td><td>1行足す（<b>同じ番号</b>）</td><td>作らない。リンク数 +1</td></tr>
+      <tr><td><code>cp 元 新</code></td><td>1行足す（<b>新しい番号</b>）</td><td>新しく作って中身を写す</td></tr>
+      <tr><td><code>rm 名前</code></td><td>1行消す</td><td>リンク数 −1。<b>0 になったときだけ</b>箱も消える</td></tr>
+      <tr><td><code>mv 元 新</code></td><td>名前を書き換える</td><td>何もしない（中身は動かない）</td></tr>
+    </tbody>
+  </table>
+
+  <h2>1-4 『伽藍とバザール』：とらえかたを変えると、答えが見える</h2>
+  <div class="quote"><span class="qh">引用 ── 教訓 12</span>自分の問題のとらえかたがそもそも間違っていたと認識することで、もっとも衝撃的で革新的な解決策が生まれることはよくある。<span class="tie">Raymond は、作っていたプログラムの「役割」をとらえ直したことで、ややこしい部分をまるごと捨てられました。→ <b>今日の <code>rm</code> も同じです。</b>「ファイルを消すコマンド」だと思っていると、消したのに読める理由が分かりません。<b>「名前を1つ消すコマンド」ととらえ直すと、ぜんぶ説明がつきます。</b></span></div>
+  <div class="foot">講義 ／ 第7週目</div>
+</section>
+
+<!-- ============================ A ============================ -->
+<section class="sheet k1" id="exA" data-start="9:15" data-end="9:35" data-label="演習A">
+  <div class="eyebrow"><span class="no">A</span>OBSERVE<span class="badge">9:15〜9:35</span></div>
+  <h1><span class="tag must">必須</span>演習A　名前を2つにする</h1>
+
+  <h2>A-1 まず予想して、inode ボードで打つ</h2>
+  <div class="predict"><span class="ph">◆ 打つ前に予想（下の「A を送る」の1つ目）</span><code>ln memo.txt copy.txt</code> のあと、<code>ls -li</code> に出る <code>memo.txt</code> と <code>copy.txt</code> の<b>番号は、同じ？ 違う？</b></div>
+  <p class="note" style="margin-top:12px;">下の黒い所が<b>練習用の端末</b>です。上のボタンを押すと、そのコマンドが入ります。<b>Enter を押して1つずつ実行し、そのたびに右の表と箱と、いちばん下の「いまの1手」を読んでください。</b>（自分で打ってもかまいません。<code>help</code> で一覧が出ます）</p>
+  <div class="iboard" data-chips="echo hello &gt; memo.txt|ls -li|ln memo.txt copy.txt|ls -li|cp memo.txt cp.txt|ls -li"></div>
+  <div class="cmdlist">
+    <div class="cmd"><div class="cmdhead"><span class="cmdname">echo hello &gt; memo.txt</span><span class="cmdtag">書く</span></div>
+      <p><span class="lbl">何をする</span><code>hello</code> の1行を <code>memo.txt</code> に書きます（無ければ作る）。</p></div>
+    <div class="cmd"><div class="cmdhead"><span class="cmdname">ls -li</span><span class="cmdtag">一覧</span></div>
+      <p><span class="lbl">何をする</span>ファイルの一覧を出します。<code>-l</code> ＝詳しく（3列目がリンク数）、<code>-i</code> ＝左端に番号（inode 番号）も出す。</p></div>
+    <div class="cmd"><div class="cmdhead"><span class="cmdname">ln 元の名前 新しい名前</span><span class="cmdtag">名前を足す</span></div>
+      <p><span class="lbl">何をする</span>いまある箱に、<b>名前をもう1つ付けます</b>（ハードリンク）。</p></div>
+    <div class="cmd"><div class="cmdhead"><span class="cmdname">cp 元の名前 新しい名前</span><span class="cmdtag">写す</span></div>
+      <p><span class="lbl">何をする</span>中身を写して、<b>別のファイル</b>を作ります。</p></div>
+  </div>
+  <div class="stepcheck" data-step="a1"><span class="sl">A-1 ボードで6手を打った</span><button type="button" class="sdone">できた</button><button type="button" class="sstuck">ここで止まった</button><span class="scount" data-show="step-a1">できた <b>0</b>人 ／ 止まっている <b>0</b>人</span><span class="shint">状態が変わったら押し直す</span><span class="selapsed" data-first="a1">最初の1人が押してから <b>--分--秒</b>（まだ誰も押していません）</span><span class="msg"></span></div>
+
+  <h2>A-2 本物の端末で、同じ6手を打つ</h2>
+  <p class="note">仮想Linux のターミナルで、<b>1行ずつ</b>打ちます（<code>#</code> から右は説明なので、打たなくてかまいません）。</p>
+  <pre class="code">mkdir -p ~/syspro/week08     <span class="cmt"># 今日の作業場所を作る</span>
+cd ~/syspro/week08           <span class="cmt"># そこへ移動する</span>
+echo hello &gt; memo.txt        <span class="cmt"># memo.txt を作る</span>
+ls -li                       <span class="cmt"># 番号とリンク数を見る</span>
+ln memo.txt copy.txt         <span class="cmt"># 名前をもう1つ付ける</span>
+ls -li
+cp memo.txt cp.txt           <span class="cmt"># 中身を写して別のファイルを作る</span>
+ls -li</pre>
+  <div class="outlabel">最後の <code>ls -li</code> は、こういう形で出ます（左端の番号・日時・ユーザー名は人によって違います）</div>
+  <pre class="out">合計 12
+1146920 -rw-r--r-- 2 you you 6 12月  1 09:20 copy.txt
+1146921 -rw-r--r-- 1 you you 6 12月  1 09:20 cp.txt
+1146920 -rw-r--r-- 2 you you 6 12月  1 09:20 memo.txt</pre>
+  <p class="note"><b>左端の数が番号（inode 番号）、<code>-rw-r--r--</code> の次の数がリンク数</b>です。<code>-rw-r--r--.</code> のように、後ろに点が付くこともあります（気にしなくてかまいません）。<b>ボードと本物で、番号そのものは違います。見比べるのは「どの名前とどの名前が同じ番号か」と、リンク数です。</b></p>
+  <div class="stepcheck" data-step="a2"><span class="sl">A-2 本物の端末で6手を打った</span><button type="button" class="sdone">できた</button><button type="button" class="sstuck">ここで止まった</button><span class="scount" data-show="step-a2">できた <b>0</b>人 ／ 止まっている <b>0</b>人</span><span class="shint">状態が変わったら押し直す</span><span class="selapsed" data-first="a2">最初の1人が押してから <b>--分--秒</b>（まだ誰も押していません）</span><span class="msg"></span></div>
+
+  <div class="pair" data-act="a">
+  <div class="send" data-act="a">
+    <h4><span class="tag must">必須</span>A を送る</h4>
+    <div class="row"><span class="lab">予想（ボードで打つ前）：memo.txt と copy.txt の番号は</span><span class="chips"><label><input type="radio" name="pred" value="same">同じ</label><label><input type="radio" name="pred" value="diff">違う</label></span></div>
+    <div class="row"><span class="lab">本物の端末で：memo.txt と copy.txt の番号は</span><span class="chips"><label><input type="radio" name="got" value="same">同じ</label><label><input type="radio" name="got" value="diff">違う</label></span></div>
+    <div class="row"><span class="lab">本物の端末で：copy.txt のリンク数（3列目）</span><span class="chips"><label><input type="radio" name="nl" value="n1">1</label><label><input type="radio" name="nl" value="n2">2</label><label><input type="radio" name="nl" value="o">そのほか</label></span></div>
+    <button type="button" class="go">送る</button><span class="msg"></span>
+  </div>
+  <div class="live"><h4>みんなの答え（予想と、本物）</h4><div class="lstat" data-show="time"></div><p class="lockmsg">「送る」を押すと、ここに全員の状況が出ます。</p><div data-show="same"></div></div>
+  </div>
+  <details class="ans"><summary>何が見えたか（送ってから開く）</summary><div>
+  <div class="figure fg" id="fig-lncp"><svg viewBox="0 0 720 232" role="img" aria-label="ln は表に1行足してリンク数を2にする。cp は新しい箱を作って中身を写す"><rect x="8" y="6" width="346" height="220" rx="14" fill="#F8FBFE" stroke="#B6D6EF" stroke-width="1.6"/><text x="24.0" y="32.0" font-size="15" font-weight="800" fill="#0E4A82" text-anchor="start">ln memo.txt copy.txt</text><rect x="366" y="6" width="346" height="220" rx="14" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.6"/><text x="382.0" y="32.0" font-size="15" font-weight="800" fill="#334155" text-anchor="start">cp memo.txt cp.txt</text><rect x="24" y="56" width="136" height="84" rx="9" fill="#fff" stroke="#1668B5" stroke-width="2.2"/><path d="M24,65 a9,9 0 0 1 9,-9 h118 a9,9 0 0 1 9,9 v15 h-136 z" fill="#1668B5"/><text x="34.0" y="72.5" font-size="11.5" font-weight="800" fill="#fff" text-anchor="start">名前</text><text x="150.0" y="72.5" font-size="11.5" font-weight="800" fill="#fff" text-anchor="end">番号</text><text x="34.0" y="99.5" font-size="13" font-weight="800" fill="#1f2933" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="62.4" lengthAdjust="spacing">memo.txt</text><text x="150.0" y="99.5" font-size="13" font-weight="800" fill="#0E4A82" text-anchor="end" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="23.4" lengthAdjust="spacing">101</text><line x1="25" y1="110" x2="159" y2="110" stroke="#d6e4f2" stroke-width="1"/><rect x="25.5" y="110.5" width="133" height="28.5" fill="#FDF0D4"/><text x="34.0" y="129.5" font-size="13" font-weight="800" fill="#1f2933" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="62.4" lengthAdjust="spacing">copy.txt</text><text x="150.0" y="129.5" font-size="13" font-weight="800" fill="#0E4A82" text-anchor="end" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="23.4" lengthAdjust="spacing">101</text><rect x="192" y="68" width="152" height="70" rx="13" fill="none" stroke="#E8A317" stroke-opacity=".45" stroke-width="5"/><rect x="196" y="72" width="144" height="62" rx="10" fill="#FDF0D4" stroke="#E8A317" stroke-width="2.2"/><text x="204.0" y="92.0" font-size="16" font-weight="800" fill="#8A6200" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="28.8" lengthAdjust="spacing">101</text><text x="306.0" y="91.0" font-size="11" font-weight="800" fill="#52606d" text-anchor="end">リンク数</text><rect x="310" y="78" width="22" height="18" rx="5" fill="#8A6200"/><text x="321.0" y="92.0" font-size="13" font-weight="800" fill="#fff" text-anchor="middle">2</text><rect x="204" y="103" width="128" height="22" rx="5" fill="#fff" stroke="#EFD193"/><text x="211.0" y="118.5" font-size="12" font-weight="700" fill="#1f2933" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="50.4" lengthAdjust="spacing">hello\n</text><circle cx="160" cy="95.0" r="3.4" fill="#1668B5"/><path d="M160,95.0 C178.0,95.0 178.0,90 187,90" fill="none" stroke="#1668B5" stroke-width="2.6"/><polygon points="196,90 186,84.5 186,95.5" fill="#1668B5"/><circle cx="160" cy="125.0" r="3.4" fill="#1668B5"/><path d="M160,125.0 C178.0,125.0 178.0,90 187,90" fill="none" stroke="#1668B5" stroke-width="2.6"/><polygon points="196,90 186,84.5 186,95.5" fill="#1668B5"/><text x="24.0" y="168.0" font-size="13" font-weight="800" fill="#0E4A82" text-anchor="start">箱は作らない。表に1行足すだけ</text><text x="24.0" y="188.0" font-size="13" font-weight="800" fill="#8A6200" text-anchor="start">リンク数が 1 → 2 になる</text><text x="24.0" y="210.0" font-size="12" font-weight="700" fill="#52606d" text-anchor="start">→ どちらの名前で書き換えても、同じ中身</text><rect x="382" y="56" width="136" height="84" rx="9" fill="#fff" stroke="#1668B5" stroke-width="2.2"/><path d="M382,65 a9,9 0 0 1 9,-9 h118 a9,9 0 0 1 9,9 v15 h-136 z" fill="#1668B5"/><text x="392.0" y="72.5" font-size="11.5" font-weight="800" fill="#fff" text-anchor="start">名前</text><text x="508.0" y="72.5" font-size="11.5" font-weight="800" fill="#fff" text-anchor="end">番号</text><text x="392.0" y="99.5" font-size="13" font-weight="800" fill="#1f2933" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="62.4" lengthAdjust="spacing">memo.txt</text><text x="508.0" y="99.5" font-size="13" font-weight="800" fill="#0E4A82" text-anchor="end" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="23.4" lengthAdjust="spacing">101</text><line x1="383" y1="110" x2="517" y2="110" stroke="#d6e4f2" stroke-width="1"/><rect x="383.5" y="110.5" width="133" height="28.5" fill="#FDF0D4"/><text x="392.0" y="129.5" font-size="13" font-weight="800" fill="#1f2933" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="46.8" lengthAdjust="spacing">cp.txt</text><text x="508.0" y="129.5" font-size="13" font-weight="800" fill="#0E4A82" text-anchor="end" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="23.4" lengthAdjust="spacing">102</text><rect x="554" y="46" width="144" height="62" rx="10" fill="#FDF0D4" stroke="#E8A317" stroke-width="2.2"/><text x="562.0" y="66.0" font-size="16" font-weight="800" fill="#8A6200" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="28.8" lengthAdjust="spacing">101</text><text x="664.0" y="65.0" font-size="11" font-weight="800" fill="#52606d" text-anchor="end">リンク数</text><rect x="668" y="52" width="22" height="18" rx="5" fill="#8A6200"/><text x="679.0" y="66.0" font-size="13" font-weight="800" fill="#fff" text-anchor="middle">1</text><rect x="562" y="77" width="128" height="22" rx="5" fill="#fff" stroke="#EFD193"/><text x="569.0" y="92.5" font-size="12" font-weight="700" fill="#1f2933" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="50.4" lengthAdjust="spacing">hello\n</text><rect x="550" y="112" width="152" height="70" rx="13" fill="none" stroke="#E8A317" stroke-opacity=".45" stroke-width="5"/><rect x="554" y="116" width="144" height="62" rx="10" fill="#FDF0D4" stroke="#E8A317" stroke-width="2.2"/><text x="562.0" y="136.0" font-size="16" font-weight="800" fill="#8A6200" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="28.8" lengthAdjust="spacing">102</text><text x="664.0" y="135.0" font-size="11" font-weight="800" fill="#52606d" text-anchor="end">リンク数</text><rect x="668" y="122" width="22" height="18" rx="5" fill="#8A6200"/><text x="679.0" y="136.0" font-size="13" font-weight="800" fill="#fff" text-anchor="middle">1</text><rect x="562" y="147" width="128" height="22" rx="5" fill="#fff" stroke="#EFD193"/><text x="569.0" y="162.5" font-size="12" font-weight="700" fill="#1f2933" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="50.4" lengthAdjust="spacing">hello\n</text><circle cx="518" cy="95.0" r="3.4" fill="#1668B5"/><path d="M518,95.0 C536.0,95.0 536.0,64 545,64" fill="none" stroke="#1668B5" stroke-width="2.6"/><polygon points="554,64 544,58.5 544,69.5" fill="#1668B5"/><circle cx="518" cy="125.0" r="3.4" fill="#1668B5"/><path d="M518,125.0 C536.0,125.0 536.0,134 545,134" fill="none" stroke="#1668B5" stroke-width="2.6"/><polygon points="554,134 544,128.5 544,139.5" fill="#1668B5"/><text x="382.0" y="188.0" font-size="13" font-weight="800" fill="#334155" text-anchor="start">新しい箱を作って、中身を写す</text><text x="382.0" y="210.0" font-size="12" font-weight="700" fill="#52606d" text-anchor="start">→ 番号が違う＝別のファイル</text></svg><p class="cap"><b>左の ln（ハードリンク）は箱を増やさず、名前だけを増やします。</b>右の cp は箱ごと増やします。見分け方は <code>ls -li</code> の<b>番号</b>と<b>リンク数</b>です。</p></div>
+  <p style="margin:10px 0 0;"><b><code>memo.txt</code> と <code>copy.txt</code> は、同じ箱の2つの名前です。</b>どちらが「元」ということはありません。<code>cp.txt</code> だけが別の番号＝別の箱です。</p></div></details>
+  <div class="foot">演習A ／ 第7週目</div>
+</section>
+
+<!-- ============================ B ============================ -->
+<section class="sheet k2" id="exB" data-start="9:35" data-end="9:55" data-label="演習B">
+  <div class="eyebrow"><span class="no">B</span>BREAK<span class="badge">9:35〜9:55</span></div>
+  <h1><span class="tag must">必須</span>演習B　消してみる</h1>
+
+  <h2>B-1 ボードで、消してみる</h2>
+  <div class="predict"><span class="ph">◆ 打つ前に予想（声に出さなくてよい）</span><code>rm memo.txt</code> のあと、<code>cat copy.txt</code> で <code>hello</code> は<b>出る？ 出ない？</b></div>
+  <p class="note" style="margin-top:12px;">このボードは、演習A が終わった状態から始まります。<b>特に、<code>rm</code> を打った直後の表と箱（赤くなる所）を見てください。</b></p>
+  <div class="iboard" data-pre="echo hello &gt; memo.txt;ln memo.txt copy.txt;cp memo.txt cp.txt" data-chips="rm memo.txt|cat copy.txt|ln -s copy.txt sym.txt|ls -li|rm copy.txt|cat sym.txt"></div>
+  <div class="cmdlist">
+    <div class="cmd"><div class="cmdhead"><span class="cmdname">rm 名前</span><span class="cmdtag">名前を消す</span></div>
+      <p><span class="lbl">何をする</span>名前の表から、その名前の行を消します。</p></div>
+    <div class="cmd"><div class="cmdhead"><span class="cmdname">cat 名前</span><span class="cmdtag">中身を出す</span></div>
+      <p><span class="lbl">何をする</span>ファイルの中身を画面に出します。</p></div>
+    <div class="cmd"><div class="cmdhead"><span class="cmdname">ln -s 行き先の名前 新しい名前</span><span class="cmdtag">名前を書いた紙</span></div>
+      <p><span class="lbl">何をする</span><b>シンボリックリンク</b>を作ります。<code>-s</code> ＝ symbolic（記号の）。箱の番号ではなく、<b>行き先の名前</b>を書いておく小さな箱です。</p></div>
+  </div>
+  <div class="stepcheck" data-step="b1"><span class="sl">B-1 ボードで6手を打った</span><button type="button" class="sdone">できた</button><button type="button" class="sstuck">ここで止まった</button><span class="scount" data-show="step-b1">できた <b>0</b>人 ／ 止まっている <b>0</b>人</span><span class="shint">状態が変わったら押し直す</span><span class="selapsed" data-first="b1">最初の1人が押してから <b>--分--秒</b>（まだ誰も押していません）</span><span class="msg"></span></div>
+
+  <h2>B-2 本物の端末で、消してみる<span class="tag must" style="margin-left:8px;">今日の中心</span></h2>
+  <pre class="code">rm memo.txt                  <span class="cmt"># memo.txt という名前を消す</span>
+cat copy.txt                 <span class="cmt"># ① copy.txt で読めるか</span>
+ls -li                       <span class="cmt">#    copy.txt のリンク数を見る</span>
+ln -s copy.txt sym.txt       <span class="cmt"># copy.txt を指すシンボリックリンクを作る</span>
+cat sym.txt                  <span class="cmt">#    sym.txt で読めるか</span>
+rm copy.txt                  <span class="cmt"># copy.txt という名前を消す</span>
+cat sym.txt                  <span class="cmt"># ② sym.txt で読めるか</span>
+ls -li</pre>
+  <div class="outlabel">最後の <code>ls -li</code> は、こういう形で出ます（○ の所は自分の画面で確かめる）</div>
+  <pre class="out">合計 4
+1146921 -rw-r--r-- 1 you you 6 12月  1 09:31 cp.txt
+1146922 lrwxrwxrwx 1 you you 8 12月  1 09:31 sym.txt -&gt; copy.txt   <span class="cmt">← 紙（sym.txt）だけが残っている</span></pre>
+  <p class="note">エラーの文は、日本語で出ることもあります（どちらでも正解です）。</p>
+
+  <div class="pair" data-act="b">
+  <div class="send" data-act="b">
+    <h4><span class="tag must">必須</span>B を送る</h4>
+    <div class="row"><span class="lab">① <code>rm memo.txt</code> のあと、<code>cat copy.txt</code> で hello は</span><span class="chips"><label><input type="radio" name="afterrm" value="yes">出た</label><label><input type="radio" name="afterrm" value="no">出なかった</label></span></div>
+    <div class="row"><span class="lab">そのときの copy.txt のリンク数</span><span class="chips"><label><input type="radio" name="nlb" value="n0">0</label><label><input type="radio" name="nlb" value="n1">1</label><label><input type="radio" name="nlb" value="n2">2</label></span></div>
+    <div class="row"><span class="lab">② <code>rm copy.txt</code> のあと、<code>cat sym.txt</code> で hello は</span><span class="chips"><label><input type="radio" name="symcat" value="yes">出た</label><label><input type="radio" name="symcat" value="no">出なかった</label></span></div>
+    <button type="button" class="go">送る</button><span class="msg"></span>
+  </div>
+  <div class="live"><h4>みんなの答え</h4><div class="lstat" data-show="time"></div><p class="lockmsg">「送る」を押すと、ここに全員の状況が出ます。</p><div data-show="rmres"></div></div>
+  </div>
+
+  <details class="ans"><summary>何が起きたか（送ってから開く）</summary><div>
+  <div class="figure fg" id="fig-rm"><svg viewBox="0 0 720 208" role="img" aria-label="rm は表の行を消してリンク数を1減らす。箱はリンク数が0になったときだけ消える"><rect x="8" y="6" width="704" height="196" rx="14" fill="#FFFCFA" stroke="#EDBCA9" stroke-width="1.6"/><text x="24.0" y="32.0" font-size="15" font-weight="800" fill="#8C2D12" text-anchor="start">rm memo.txt がすること</text><rect x="28" y="52" width="140" height="84" rx="9" fill="#fff" stroke="#1668B5" stroke-width="2.2"/><path d="M28,61 a9,9 0 0 1 9,-9 h122 a9,9 0 0 1 9,9 v15 h-140 z" fill="#1668B5"/><text x="38.0" y="68.5" font-size="11.5" font-weight="800" fill="#fff" text-anchor="start">名前</text><text x="158.0" y="68.5" font-size="11.5" font-weight="800" fill="#fff" text-anchor="end">番号</text><rect x="29.5" y="76.5" width="137" height="28.5" fill="#FAE5DD" rx="0"/><text x="38.0" y="95.5" font-size="13" font-weight="800" fill="#BE3E1B" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="62.4" lengthAdjust="spacing">memo.txt</text><text x="158.0" y="95.5" font-size="13" font-weight="800" fill="#BE3E1B" text-anchor="end" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="23.4" lengthAdjust="spacing">101</text><line x1="36" y1="91.0" x2="160" y2="91.0" stroke="#BE3E1B" stroke-width="2"/><line x1="29" y1="106" x2="167" y2="106" stroke="#d6e4f2" stroke-width="1"/><text x="38.0" y="125.5" font-size="13" font-weight="800" fill="#1f2933" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="62.4" lengthAdjust="spacing">copy.txt</text><text x="158.0" y="125.5" font-size="13" font-weight="800" fill="#0E4A82" text-anchor="end" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="23.4" lengthAdjust="spacing">101</text><rect x="204" y="64" width="158" height="70" rx="13" fill="none" stroke="#E8A317" stroke-opacity=".45" stroke-width="5"/><rect x="208" y="68" width="150" height="62" rx="10" fill="#FDF0D4" stroke="#E8A317" stroke-width="2.2"/><text x="216.0" y="88.0" font-size="16" font-weight="800" fill="#8A6200" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="28.8" lengthAdjust="spacing">101</text><text x="324.0" y="87.0" font-size="11" font-weight="800" fill="#52606d" text-anchor="end">リンク数</text><rect x="328" y="74" width="22" height="18" rx="5" fill="#8A6200"/><text x="339.0" y="88.0" font-size="13" font-weight="800" fill="#fff" text-anchor="middle">1</text><rect x="216" y="99" width="134" height="22" rx="5" fill="#fff" stroke="#EFD193"/><text x="223.0" y="114.5" font-size="12" font-weight="700" fill="#1f2933" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="50.4" lengthAdjust="spacing">hello\n</text><circle cx="168" cy="91.0" r="3.4" fill="#BE3E1B"/><path d="M168,91.0 C188.0,91.0 188.0,86 199,86" fill="none" stroke="#BE3E1B" stroke-width="2.6" stroke-dasharray="3 5"/><polygon points="208,86 198,80.5 198,91.5" fill="#BE3E1B"/><circle cx="168" cy="121.0" r="3.4" fill="#1668B5"/><path d="M168,121.0 C188.0,121.0 188.0,86 199,86" fill="none" stroke="#1668B5" stroke-width="2.6"/><polygon points="208,86 198,80.5 198,91.5" fill="#1668B5"/><text x="28.0" y="160.0" font-size="13" font-weight="800" fill="#8C2D12" text-anchor="start">① 表から memo.txt の行を消す</text><text x="28.0" y="182.0" font-size="13" font-weight="800" fill="#8A6200" text-anchor="start">② 箱 101 のリンク数を 2 → 1 にする</text><path d="M380,50 V184" stroke="#cbd5e1" stroke-width="1.6" stroke-dasharray="4 4"/><text x="400.0" y="60.0" font-size="14" font-weight="800" fill="#1f2933" text-anchor="start">箱が消えるのは、</text><text x="400.0" y="82.0" font-size="14" font-weight="800" fill="#8C2D12" text-anchor="start">リンク数が 0 になったときだけ</text><rect x="400" y="98" width="150" height="62" rx="10" fill="#FAE5DD" stroke="#BE3E1B" stroke-width="2.2"/><text x="408.0" y="118.0" font-size="16" font-weight="800" fill="#BE3E1B" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="28.8" lengthAdjust="spacing">101</text><text x="516.0" y="117.0" font-size="11" font-weight="800" fill="#52606d" text-anchor="end">リンク数</text><rect x="520" y="104" width="22" height="18" rx="5" fill="#BE3E1B"/><text x="531.0" y="118.0" font-size="13" font-weight="800" fill="#fff" text-anchor="middle">0</text><rect x="408" y="129" width="134" height="22" rx="5" fill="#fff" stroke="#EDBCA9"/><text x="415.0" y="144.5" font-size="12" font-weight="700" fill="#BE3E1B" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="50.4" lengthAdjust="spacing">hello\n</text><line x1="408" y1="119" x2="450" y2="112" stroke="#BE3E1B" stroke-width="2"/><text x="560.0" y="122.0" font-size="12" font-weight="700" fill="#52606d" text-anchor="start">← 最後の名前を</text><text x="560.0" y="140.0" font-size="12" font-weight="700" fill="#52606d" text-anchor="start">　消したとき</text></svg><p class="cap"><b>rm は「ファイルを消す」コマンドではなく、「名前を1つ消す」コマンドです。</b>中身（箱）は、それを指す名前が1つも無くなったときに消えます。</p></div>
+  <div class="figure fg" id="fig-sym"><svg viewBox="0 0 720 268" role="img" aria-label="ハードリンクは番号を書く。シンボリックリンクは名前を書いた紙で、名前が消えるとたどれない"><rect x="8" y="6" width="346" height="256" rx="14" fill="#F8FBFE" stroke="#B6D6EF" stroke-width="1.6"/><text x="24.0" y="32.0" font-size="15" font-weight="800" fill="#0E4A82" text-anchor="start">ハードリンク（ln）</text><text x="340.0" y="31.0" font-size="12" font-weight="700" fill="#52606d" text-anchor="end">番号を書く</text><rect x="366" y="6" width="346" height="256" rx="14" fill="#F7FCFB" stroke="#A8DCD4" stroke-width="1.6"/><text x="382.0" y="32.0" font-size="15" font-weight="800" fill="#0A4A42" text-anchor="start">シンボリックリンク（ln -s）</text><text x="698.0" y="31.0" font-size="12" font-weight="700" fill="#52606d" text-anchor="end">名前を書く</text><rect x="24" y="56" width="130" height="84" rx="9" fill="#fff" stroke="#1668B5" stroke-width="2.2"/><path d="M24,65 a9,9 0 0 1 9,-9 h112 a9,9 0 0 1 9,9 v15 h-130 z" fill="#1668B5"/><text x="34.0" y="72.5" font-size="11.5" font-weight="800" fill="#fff" text-anchor="start">名前</text><text x="144.0" y="72.5" font-size="11.5" font-weight="800" fill="#fff" text-anchor="end">番号</text><text x="34.0" y="99.5" font-size="13" font-weight="800" fill="#1f2933" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="62.4" lengthAdjust="spacing">copy.txt</text><text x="144.0" y="99.5" font-size="13" font-weight="800" fill="#0E4A82" text-anchor="end" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="23.4" lengthAdjust="spacing">101</text><line x1="25" y1="110" x2="153" y2="110" stroke="#d6e4f2" stroke-width="1"/><text x="34.0" y="129.5" font-size="13" font-weight="800" fill="#1f2933" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="62.4" lengthAdjust="spacing">memo.txt</text><text x="144.0" y="129.5" font-size="13" font-weight="800" fill="#0E4A82" text-anchor="end" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="23.4" lengthAdjust="spacing">101</text><rect x="190" y="72" width="150" height="62" rx="10" fill="#FDF0D4" stroke="#E8A317" stroke-width="2.2"/><text x="198.0" y="92.0" font-size="16" font-weight="800" fill="#8A6200" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="28.8" lengthAdjust="spacing">101</text><text x="306.0" y="91.0" font-size="11" font-weight="800" fill="#52606d" text-anchor="end">リンク数</text><rect x="310" y="78" width="22" height="18" rx="5" fill="#8A6200"/><text x="321.0" y="92.0" font-size="13" font-weight="800" fill="#fff" text-anchor="middle">2</text><rect x="198" y="103" width="134" height="22" rx="5" fill="#fff" stroke="#EFD193"/><text x="205.0" y="118.5" font-size="12" font-weight="700" fill="#1f2933" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="50.4" lengthAdjust="spacing">hello\n</text><circle cx="154" cy="95.0" r="3.4" fill="#1668B5"/><path d="M154,95.0 C172.0,95.0 172.0,90 181,90" fill="none" stroke="#1668B5" stroke-width="2.6"/><polygon points="190,90 180,84.5 180,95.5" fill="#1668B5"/><circle cx="154" cy="125.0" r="3.4" fill="#1668B5"/><path d="M154,125.0 C172.0,125.0 172.0,90 181,90" fill="none" stroke="#1668B5" stroke-width="2.6"/><polygon points="190,90 180,84.5 180,95.5" fill="#1668B5"/><text x="24.0" y="204.0" font-size="12.5" font-weight="800" fill="#0E4A82" text-anchor="start">表の行に、箱の番号を直接書く</text><text x="24.0" y="226.0" font-size="12.5" font-weight="700" fill="#1f2933" text-anchor="start">片方を rm しても、箱は残る</text><text x="24.0" y="248.0" font-size="12.5" font-weight="700" fill="#52606d" text-anchor="start">→ 残った名前で読める</text><rect x="382" y="56" width="130" height="84" rx="9" fill="#fff" stroke="#1668B5" stroke-width="2.2"/><path d="M382,65 a9,9 0 0 1 9,-9 h112 a9,9 0 0 1 9,9 v15 h-130 z" fill="#1668B5"/><text x="392.0" y="72.5" font-size="11.5" font-weight="800" fill="#fff" text-anchor="start">名前</text><text x="502.0" y="72.5" font-size="11.5" font-weight="800" fill="#fff" text-anchor="end">番号</text><text x="392.0" y="99.5" font-size="13" font-weight="800" fill="#1f2933" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="62.4" lengthAdjust="spacing">copy.txt</text><text x="502.0" y="99.5" font-size="13" font-weight="800" fill="#0E4A82" text-anchor="end" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="23.4" lengthAdjust="spacing">101</text><line x1="383" y1="110" x2="511" y2="110" stroke="#d6e4f2" stroke-width="1"/><text x="392.0" y="129.5" font-size="13" font-weight="800" fill="#1f2933" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="54.6" lengthAdjust="spacing">sym.txt</text><text x="502.0" y="129.5" font-size="13" font-weight="800" fill="#0E4A82" text-anchor="end" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="23.4" lengthAdjust="spacing">103</text><rect x="550" y="46" width="150" height="62" rx="10" fill="#FDF0D4" stroke="#E8A317" stroke-width="2.2"/><text x="558.0" y="66.0" font-size="16" font-weight="800" fill="#8A6200" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="28.8" lengthAdjust="spacing">101</text><text x="666.0" y="65.0" font-size="11" font-weight="800" fill="#52606d" text-anchor="end">リンク数</text><rect x="670" y="52" width="22" height="18" rx="5" fill="#8A6200"/><text x="681.0" y="66.0" font-size="13" font-weight="800" fill="#fff" text-anchor="middle">1</text><rect x="558" y="77" width="134" height="22" rx="5" fill="#fff" stroke="#EFD193"/><text x="565.0" y="92.5" font-size="12" font-weight="700" fill="#1f2933" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="50.4" lengthAdjust="spacing">hello\n</text><rect x="550" y="120" width="150" height="62" rx="10" fill="#E3F5F2" stroke="#0F6B60" stroke-width="2.2" stroke-dasharray="6 4"/><text x="558.0" y="140.0" font-size="16" font-weight="800" fill="#0F6B60" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="28.8" lengthAdjust="spacing">103</text><text x="666.0" y="139.0" font-size="11" font-weight="800" fill="#52606d" text-anchor="end">リンク数</text><rect x="670" y="126" width="22" height="18" rx="5" fill="#0F6B60"/><text x="681.0" y="140.0" font-size="13" font-weight="800" fill="#fff" text-anchor="middle">1</text><rect x="558" y="151" width="134" height="22" rx="5" fill="#fff" stroke="#A8DCD4"/><text x="565.0" y="166.5" font-size="12" font-weight="700" fill="#1f2933" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="93.6" lengthAdjust="spacing">→「copy.txt」</text><circle cx="512" cy="95.0" r="3.4" fill="#1668B5"/><path d="M512,95.0 C531.0,95.0 531.0,64 541,64" fill="none" stroke="#1668B5" stroke-width="2.6"/><polygon points="550,64 540,58.5 540,69.5" fill="#1668B5"/><circle cx="512" cy="125.0" r="3.4" fill="#1668B5"/><path d="M512,125.0 C531.0,125.0 531.0,138 541,138" fill="none" stroke="#1668B5" stroke-width="2.6"/><polygon points="550,138 540,132.5 540,143.5" fill="#1668B5"/><path d="M600,182 C600,194 374,194 374,119.0 Q374,95.0 378,95.0" fill="none" stroke="#0F6B60" stroke-width="2.2" stroke-dasharray="5 4"/><polygon points="386,95.0 376,90.0 376,100.0" fill="#0F6B60"/><text x="382.0" y="204.0" font-size="12.5" font-weight="800" fill="#0A4A42" text-anchor="start">自分の箱に「名前」を書いておく</text><text x="382.0" y="226.0" font-size="12.5" font-weight="700" fill="#1f2933" text-anchor="start">書いてある名前を消すと…</text><text x="382.0" y="248.0" font-size="12.5" font-weight="700" fill="#8C2D12" text-anchor="start">→ 紙だけが残り、たどれない</text></svg><p class="cap"><b>ハードリンク</b>は表の行に<b>箱の番号</b>を書きます。<b>シンボリックリンク</b>は自分専用の小さな箱（緑の点線）に<b>行き先の名前</b>を書いておき、読むたびに表でその名前を探し直します。</p></div>
+  <p style="margin:10px 0 0;"><b>① は出て、② は出ません。</b><code>rm</code> は名前を1つ消すだけなので、箱 101 は <code>copy.txt</code> の名前で残っていました。<code>sym.txt</code> の紙には「<code>copy.txt</code>」という<b>名前</b>が書いてあるだけなので、その名前が表から消えると、たどれません（箱 101 も、最後の名前を消したときに消えました）。</p></div></details>
+  <div class="foot">演習B ／ 第7週目</div>
+</section>
+
+<!-- ============================ C ============================ -->
+<section class="sheet k3" id="exC" data-start="9:55" data-end="10:12" data-label="演習C">
+  <div class="eyebrow"><span class="no">C</span>CHECK<span class="badge">9:55〜10:12</span></div>
+  <h1><span class="tag must">必須</span>演習C　自分のプログラムで、番号を聞く</h1>
+  <p class="lead"><code>ls -li</code> は、カーネルに <b><code>stat</code></b>（名前を渡すと、その箱のことを教えてもらう頼みごと）を頼んで、番号とリンク数を知っています。同じことを、自分で書いて確かめます。</p>
+
+  <h2>C-1 <code>mystat.c</code> を打って、コンパイルする</h2>
+  <p class="note">エディタで <code>mystat.c</code> を作り、<b>まず自分で打って</b>ください（<code>/* */</code> の中は説明なので、打たなくてかまいません）。</p>
+  <pre class="code" data-file="mystat.c">/* mystat.c ---- 名前から、箱の番号とリンク数を聞く */
+#include &lt;stdio.h&gt;      /* printf, perror */
+#include &lt;sys/stat.h&gt;   /* stat, struct stat */
+
+int main(int argc, char *argv[])
+{
+    struct stat info;                     /* 返事を入れる入れもの */
+
+    if (stat(argv[1], &amp;info) == -1) {     /* ① 名前で聞く。-1 なら失敗 */
+        perror(argv[1]);
+        return 1;
+    }
+    printf("番号 %lu  リンク数 %lu  大きさ %ld  %s\n",
+           (unsigned long) info.st_ino,   /* ② 箱の番号     */
+           (unsigned long) info.st_nlink, /* ③ リンク数     */
+           (long) info.st_size,           /* ④ 中身の大きさ */
+           argv[1]);
+    return 0;
+}</pre>
+  <pre class="code">gcc -Wall -o mystat mystat.c</pre>
+  <div class="outlabel">こう出れば正解</div>
+  <pre class="out">（何も出ない。次のプロンプト $ が出る）</pre>
+  <div class="timerule"><b>8分たっても打ち終わらなければ、コピーボタンを使ってかまいません。</b><code>if</code> の形は先週の <code>mycat2</code> と同じです。</div>
+  <div class="cmdlist">
+    <div class="cmd"><div class="cmdhead"><span class="cmdname">struct stat info;</span><span class="cmdtag">入れもの</span></div>
+      <p><span class="lbl">何をする</span>カーネルの返事（箱のこと）を入れてもらう入れものを用意します。中に <code>st_ino</code>（番号）・<code>st_nlink</code>（リンク数）・<code>st_size</code>（大きさ）などがあります。</p></div>
+    <div class="cmd"><div class="cmdhead"><span class="cmdname">stat(名前, &amp;info)</span><span class="cmdtag">聞く</span></div>
+      <p><span class="lbl">何をする</span>名前の表で番号を探し、その箱のことを <code>info</code> に入れてもらいます。<code>&amp;</code> は「この入れものの場所に書いて」という意味です。失敗すると -1。</p></div>
+  </div>
+  <div class="stepcheck" data-step="c1"><span class="sl">C-1 mystat をコンパイルした</span><button type="button" class="sdone">できた</button><button type="button" class="sstuck">ここで止まった</button><span class="scount" data-show="step-c1">できた <b>0</b>人 ／ 止まっている <b>0</b>人</span><span class="shint">状態が変わったら押し直す</span><span class="selapsed" data-first="c1">最初の1人が押してから <b>--分--秒</b>（まだ誰も押していません）</span><span class="msg"></span></div>
+
+  <h2>C-2 <code>ls -li</code> と見比べる</h2>
+  <pre class="code">./mystat cp.txt              <span class="cmt"># ① 自分で聞く</span>
+ls -li cp.txt                <span class="cmt">#    ls -li と見比べる</span>
+ln cp.txt cp2.txt            <span class="cmt"># 名前をもう1つ付ける</span>
+./mystat cp.txt              <span class="cmt"># ② リンク数は？</span>
+./mystat nofile.txt          <span class="cmt"># ③ 無い名前を渡す</span>
+echo $?                      <span class="cmt">#    終わり方を見る</span></pre>
+  <div class="outlabel">こういう形で出ます（○ の所は自分の画面で確かめる）</div>
+  <pre class="out">番号 ○○○○○○○  リンク数 1  大きさ 6  cp.txt
+○○○○○○○ -rw-r--r-- 1 you you 6 12月  1 10:02 cp.txt
+番号 ○○○○○○○  リンク数 ○  大きさ 6  cp.txt
+nofile.txt: No such file or directory
+1</pre>
+
+  <div class="pair" data-act="c">
+  <div class="send" data-act="c">
+    <h4><span class="tag must">必須</span>C を送る</h4>
+    <div class="row"><span class="lab">① mystat の番号と、ls -li の左端の番号は</span><span class="chips"><label><input type="radio" name="match" value="same">同じ</label><label><input type="radio" name="match" value="diff">違う</label></span></div>
+    <div class="row"><span class="lab">② <code>ln cp.txt cp2.txt</code> のあとの、cp.txt のリンク数</span><span class="chips"><label><input type="radio" name="nlc" value="n1">1</label><label><input type="radio" name="nlc" value="n2">2</label><label><input type="radio" name="nlc" value="o">そのほか</label></span></div>
+    <button type="button" class="go">送る</button><span class="msg"></span>
+  </div>
+  <div class="live"><h4>みんなの mystat</h4><div class="lstat" data-show="time"></div><p class="lockmsg">「送る」を押すと、ここに全員の状況が出ます。</p><div data-show="cres"></div></div>
+  </div>
+
+  <details class="ans"><summary>もう一歩（余裕があれば）：シンボリックリンクを mystat に渡すと？</summary><div>
+  <pre class="code">ln -s cp.txt sym2.txt        <span class="cmt"># cp.txt を指す紙を作る</span>
+ls -li sym2.txt              <span class="cmt"># 紙の番号</span>
+./mystat sym2.txt            <span class="cmt"># mystat が出す番号は？</span></pre>
+  <p style="margin:8px 0 0;">番号が<b>違います</b>。<code>stat</code> は紙に書いてある名前を<b>たどって、行き先の箱</b>のことを返します。<code>ls -li</code> は、たどらずに<b>紙そのもの</b>のことを聞いています（<code>lstat</code> という別の頼みごと）。<code>strace -e trace=newfstatat,lstat,stat ./mystat sym2.txt</code> で、頼みごとの名前も確かめられます。</p></div></details>
+  <div class="foot">演習C ／ 第7週目</div>
+</section>
+
+<!-- ============================ D ============================ -->
+<section class="sheet k4" id="exD" data-start="10:12" data-end="10:17" data-label="演習D">
+  <div class="eyebrow"><span class="no">D</span>MEASURE<span class="badge">10:12〜10:17</span></div>
+  <h1><span class="tag plus">余裕があれば</span>演習D　大きなファイルの mv は、なぜ一瞬か</h1>
+  <div class="figure fg" id="fig-mv"><svg viewBox="0 0 720 182" role="img" aria-label="mv は表の名前を書き換えるだけで、箱も中身も動かない"><rect x="8" y="6" width="704" height="170" rx="14" fill="#F7FCFB" stroke="#A8DCD4" stroke-width="1.6"/><text x="24.0" y="32.0" font-size="15" font-weight="800" fill="#0A4A42" text-anchor="start">mv big.txt big2.txt がすること</text><rect x="28" y="52" width="140" height="54" rx="9" fill="#fff" stroke="#1668B5" stroke-width="2.2"/><path d="M28,61 a9,9 0 0 1 9,-9 h122 a9,9 0 0 1 9,9 v15 h-140 z" fill="#1668B5"/><text x="38.0" y="68.5" font-size="11.5" font-weight="800" fill="#fff" text-anchor="start">名前</text><text x="158.0" y="68.5" font-size="11.5" font-weight="800" fill="#fff" text-anchor="end">番号</text><rect x="29.5" y="76.5" width="137" height="28.5" fill="#FAE5DD"/><text x="38.0" y="95.5" font-size="13" font-weight="800" fill="#BE3E1B" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="54.6" lengthAdjust="spacing">big.txt</text><text x="158.0" y="95.5" font-size="13" font-weight="800" fill="#BE3E1B" text-anchor="end" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="23.4" lengthAdjust="spacing">104</text><line x1="36" y1="91.0" x2="160" y2="91.0" stroke="#BE3E1B" stroke-width="2"/><g opacity="1"><path d="M176.0,76.0 Q200.0,76.0 212.8,76.0" fill="none" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/><polygon points="224.0,76.0 212.8,82.5 212.8,69.5" fill="#94a3b8"/></g><rect x="232" y="52" width="140" height="54" rx="9" fill="#fff" stroke="#1668B5" stroke-width="2.2"/><path d="M232,61 a9,9 0 0 1 9,-9 h122 a9,9 0 0 1 9,9 v15 h-140 z" fill="#1668B5"/><text x="242.0" y="68.5" font-size="11.5" font-weight="800" fill="#fff" text-anchor="start">名前</text><text x="362.0" y="68.5" font-size="11.5" font-weight="800" fill="#fff" text-anchor="end">番号</text><rect x="233.5" y="76.5" width="137" height="28.5" fill="#FDF0D4"/><text x="242.0" y="95.5" font-size="13" font-weight="800" fill="#1f2933" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="62.4" lengthAdjust="spacing">big2.txt</text><text x="362.0" y="95.5" font-size="13" font-weight="800" fill="#0E4A82" text-anchor="end" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="23.4" lengthAdjust="spacing">104</text><rect x="412" y="46" width="200" height="62" rx="10" fill="#FDF0D4" stroke="#E8A317" stroke-width="2.2"/><text x="420.0" y="66.0" font-size="16" font-weight="800" fill="#8A6200" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="28.8" lengthAdjust="spacing">104</text><text x="578.0" y="65.0" font-size="11" font-weight="800" fill="#52606d" text-anchor="end">リンク数</text><rect x="582" y="52" width="22" height="18" rx="5" fill="#8A6200"/><text x="593.0" y="66.0" font-size="13" font-weight="800" fill="#fff" text-anchor="middle">1</text><rect x="420" y="77" width="184" height="22" rx="5" fill="#fff" stroke="#EFD193"/><text x="427.0" y="92.5" font-size="12" font-weight="700" fill="#1f2933" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="136.8" lengthAdjust="spacing">1\n2\n3\n…（約7MB）</text><circle cx="372" cy="91.0" r="3.4" fill="#1668B5"/><path d="M372,91.0 C392.0,91.0 392.0,64 403,64" fill="none" stroke="#1668B5" stroke-width="2.6"/><polygon points="412,64 402,58.5 402,69.5" fill="#1668B5"/><text x="28.0" y="136.0" font-size="13" font-weight="800" fill="#0A4A42" text-anchor="start">表の名前を書き換えるだけ。番号 104 も、箱の中の約 7MB も、そのまま</text><text x="28.0" y="160.0" font-size="12.5" font-weight="700" fill="#1f2933" text-anchor="start">strace で見ると、頼みごとは rename の1行だけ（read も write も無い）</text></svg><p class="cap">同じディスクの中の <code>mv</code> は、どんなに大きなファイルでも一瞬で終わります。<b>中身は1バイトも動かないからです。</b></p></div>
+  <pre class="code">seq 1000000 &gt; big.txt        <span class="cmt"># 100万行（約7MB）のファイルを作る</span>
+ls -li big.txt               <span class="cmt"># 番号を見る</span>
+strace -e trace=rename,renameat,renameat2 mv big.txt big2.txt
+ls -li big2.txt              <span class="cmt"># 番号は変わった？</span></pre>
+  <div class="cmdlist">
+    <div class="cmd"><div class="cmdhead"><span class="cmdname">-e trace=rename,renameat,renameat2</span><span class="cmdtag">絞る</span></div>
+      <p><span class="lbl">何をする</span>名前を書き換える頼みごと（3通りの頼み方がある）だけを見ます。</p></div>
+  </div>
+  <div class="outlabel">こういう形で出ます（rename で始まる1行。形は版によって少し違います）</div>
+  <pre class="out">renameat2(AT_FDCWD, "big.txt", AT_FDCWD, "big2.txt", RENAME_NOREPLACE) = 0
++++ exited with 0 +++</pre>
+  <div class="pair" data-act="d">
+  <div class="send" data-act="d">
+    <h4>D を送る</h4>
+    <div class="row"><span class="lab"><code>mv</code> の前と後で、番号は</span><span class="chips"><label><input type="radio" name="mvsame" value="same">同じ</label><label><input type="radio" name="mvsame" value="diff">変わった</label></span></div>
+    <button type="button" class="go">送る</button><span class="msg"></span>
+  </div>
+  <div class="live"><h4>みんなの答え</h4><div class="lstat" data-show="time"></div><p class="lockmsg">「送る」を押すと、ここに全員の状況が出ます。</p><div data-show="mvres"></div></div>
+  </div>
+  <details class="ans"><summary>ボードでも試す（余裕があれば）</summary><div>
+  <div class="iboard" data-pre="echo hello &gt; memo.txt;cp memo.txt cp.txt" data-chips="ls -li|mv cp.txt new.txt|ls -li|mv new.txt memo.txt|ls -li"></div>
+  <p style="margin:8px 0 0;">最後の <code>mv new.txt memo.txt</code> は、<b>もうある名前に上書き</b>します。もとの <code>memo.txt</code> の箱がどうなるかを見てください。</p></div></details>
+  <div class="foot">演習D ／ 第7週目</div>
+</section>
+
+<!-- ============================ まとめ ============================ -->
+<section class="sheet k5" id="wrap" data-start="10:17" data-end="10:30" data-label="まとめ">
+  <div class="eyebrow">WRAP-UP<span class="badge">10:17〜10:30</span></div>
+  <h1>まとめ：1文を送る</h1>
+  <p class="lead">今日の答えを1文にして送ります（みんなの結果は、いちばん最後の<a href="#board">「みんなの進み具合」</a>）。</p>
+  <h2>1文で書いて、送る</h2>
+  <div class="pair" data-act="r">
+  <div class="send" data-act="r">
+    <h4><span class="tag must">必須</span>振り返りを送る</h4>
+    <div class="row"><span class="lab">★ <code>rm memo.txt</code> のあとも、<code>copy.txt</code> で読めたのはなぜか（「番号」「リンク数」ということばを使って1文）</span><span><textarea name="why" placeholder="memo.txt と copy.txt は同じ番号の…"></textarea></span></div>
+    <div class="row"><span class="lab">inode ボードは、分かるのに役立ったか</span><span class="chips"><label><input type="radio" name="tool" value="t4">とても役立った</label><label><input type="radio" name="tool" value="t3">役立った</label><label><input type="radio" name="tool" value="t2">あまり</label><label><input type="radio" name="tool" value="t1">使わなかった</label></span></div>
+    <div class="row"><span class="lab">質問（任意。次の回の最初に答えます）</span><span><textarea name="q"></textarea></span></div>
+    <button type="button" class="go">送る</button><span class="msg"></span>
+  </div>
+  <div class="live"><h4>どこまで来たか</h4><div class="lstat" data-show="time"></div><p class="lockmsg">「送る」を押すと、ここに全員の状況が出ます。</p><div data-show="progress"></div></div>
+  </div>
+  <div class="figure fg" id="fig-axis"><svg viewBox="0 0 720 168" role="img" aria-label="名前は番号を書いた表の1行。箱は名前が全部消えるまで残る"><rect x="8" y="6" width="346" height="156" rx="14" fill="#E6F1FB" stroke="#B6D6EF" stroke-width="1.6"/><rect x="366" y="6" width="346" height="156" rx="14" fill="#FDF0D4" stroke="#EFD193" stroke-width="1.6"/><rect x="28" y="30" width="130" height="80" rx="9" fill="#fff" stroke="#1668B5" stroke-width="2.2"/><path d="M28,39 a9,9 0 0 1 9,-9 h112 a9,9 0 0 1 9,9 v15 h-130 z" fill="#1668B5"/><text x="38.0" y="46.5" font-size="11.5" font-weight="800" fill="#fff" text-anchor="start">名前</text><text x="148.0" y="46.5" font-size="11.5" font-weight="800" fill="#fff" text-anchor="end">番号</text><text x="38.0" y="72.5" font-size="13" font-weight="800" fill="#1f2933" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="62.4" lengthAdjust="spacing">memo.txt</text><text x="148.0" y="72.5" font-size="13" font-weight="800" fill="#0E4A82" text-anchor="end" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="23.4" lengthAdjust="spacing">101</text><line x1="29" y1="82" x2="157" y2="82" stroke="#d6e4f2" stroke-width="1"/><text x="38.0" y="100.5" font-size="13" font-weight="800" fill="#1f2933" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="62.4" lengthAdjust="spacing">copy.txt</text><text x="148.0" y="100.5" font-size="13" font-weight="800" fill="#0E4A82" text-anchor="end" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="23.4" lengthAdjust="spacing">101</text><rect x="196" y="40" width="140" height="62" rx="10" fill="#FDF0D4" stroke="#E8A317" stroke-width="2.2"/><text x="204.0" y="60.0" font-size="16" font-weight="800" fill="#8A6200" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="28.8" lengthAdjust="spacing">101</text><text x="302.0" y="59.0" font-size="11" font-weight="800" fill="#52606d" text-anchor="end">リンク数</text><rect x="306" y="46" width="22" height="18" rx="5" fill="#8A6200"/><text x="317.0" y="60.0" font-size="13" font-weight="800" fill="#fff" text-anchor="middle">2</text><rect x="204" y="71" width="124" height="22" rx="5" fill="#fff" stroke="#EFD193"/><text x="211.0" y="86.5" font-size="12" font-weight="700" fill="#1f2933" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="50.4" lengthAdjust="spacing">hello\n</text><circle cx="158" cy="68.0" r="3.4" fill="#1668B5"/><path d="M158,68.0 C177.0,68.0 177.0,58 187,58" fill="none" stroke="#1668B5" stroke-width="2.6"/><polygon points="196,58 186,52.5 186,63.5" fill="#1668B5"/><circle cx="158" cy="96.0" r="3.4" fill="#1668B5"/><path d="M158,96.0 C177.0,96.0 177.0,58 187,58" fill="none" stroke="#1668B5" stroke-width="2.6"/><polygon points="196,58 186,52.5 186,63.5" fill="#1668B5"/><text x="181.0" y="148.0" font-size="13.5" font-weight="800" fill="#0E4A82" text-anchor="middle">名前は、番号を書いた表の1行</text><rect x="386" y="30" width="130" height="80" rx="9" fill="#fff" stroke="#1668B5" stroke-width="2.2"/><path d="M386,39 a9,9 0 0 1 9,-9 h112 a9,9 0 0 1 9,9 v15 h-130 z" fill="#1668B5"/><text x="396.0" y="46.5" font-size="11.5" font-weight="800" fill="#fff" text-anchor="start">名前</text><text x="506.0" y="46.5" font-size="11.5" font-weight="800" fill="#fff" text-anchor="end">番号</text><rect x="387.5" y="54.5" width="127" height="26.5" fill="#FAE5DD" rx="0"/><text x="396.0" y="72.5" font-size="13" font-weight="800" fill="#BE3E1B" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="62.4" lengthAdjust="spacing">memo.txt</text><text x="506.0" y="72.5" font-size="13" font-weight="800" fill="#BE3E1B" text-anchor="end" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="23.4" lengthAdjust="spacing">101</text><line x1="394" y1="68.0" x2="508" y2="68.0" stroke="#BE3E1B" stroke-width="2"/><line x1="387" y1="82" x2="515" y2="82" stroke="#d6e4f2" stroke-width="1"/><text x="396.0" y="100.5" font-size="13" font-weight="800" fill="#1f2933" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="62.4" lengthAdjust="spacing">copy.txt</text><text x="506.0" y="100.5" font-size="13" font-weight="800" fill="#0E4A82" text-anchor="end" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="23.4" lengthAdjust="spacing">101</text><rect x="550" y="36" width="148" height="70" rx="13" fill="none" stroke="#E8A317" stroke-opacity=".45" stroke-width="5"/><rect x="554" y="40" width="140" height="62" rx="10" fill="#FDF0D4" stroke="#E8A317" stroke-width="2.2"/><text x="562.0" y="60.0" font-size="16" font-weight="800" fill="#8A6200" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="28.8" lengthAdjust="spacing">101</text><text x="660.0" y="59.0" font-size="11" font-weight="800" fill="#52606d" text-anchor="end">リンク数</text><rect x="664" y="46" width="22" height="18" rx="5" fill="#8A6200"/><text x="675.0" y="60.0" font-size="13" font-weight="800" fill="#fff" text-anchor="middle">1</text><rect x="562" y="71" width="124" height="22" rx="5" fill="#fff" stroke="#EFD193"/><text x="569.0" y="86.5" font-size="12" font-weight="700" fill="#1f2933" text-anchor="start" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre" textLength="50.4" lengthAdjust="spacing">hello\n</text><circle cx="516" cy="96.0" r="3.4" fill="#1668B5"/><path d="M516,96.0 C535.0,96.0 535.0,58 545,58" fill="none" stroke="#1668B5" stroke-width="2.6"/><polygon points="554,58 544,52.5 544,63.5" fill="#1668B5"/><text x="539.0" y="148.0" font-size="13.5" font-weight="800" fill="#8A6200" text-anchor="middle">箱は、名前が全部消えるまで残る</text></svg><p class="cap">今日の2つを、1枚ずつ。下の1文と同じ中身です。</p></div>
+  <div class="axis" style="margin-top:16px;font-size:16px;text-align:center;"><b>名前は、番号を書いた表の1行。箱は、名前が全部消えるまで残る。</b></div>
+
+  <h2>授業のあとで</h2>
+  <p class="note"><b>今日の提出物はありません。</b>作ったファイルは <code>~/syspro/week08</code> にそのまま置いておいてかまいません（<code>big.txt</code>・<code>big2.txt</code> は大きいので、<code>rm big2.txt</code> で消してもかまいません）。</p>
+
+  <h2>今日の授業アンケート（1分）</h2>
+  <div class="pair" data-act="v">
+  <div class="send" data-act="v">
+    <h4><span class="tag must">必須</span>アンケートを送る（4つとも答えてから送る）</h4>
+    <div class="row"><span class="lab">今日の難しさ</span><span class="chips"><label><input type="radio" name="diff" value="1">1 とても簡単</label><label><input type="radio" name="diff" value="2">2</label><label><input type="radio" name="diff" value="3">3 ちょうどよい</label><label><input type="radio" name="diff" value="4">4</label><label><input type="radio" name="diff" value="5">5 とても難しい</label></span></div>
+    <div class="row"><span class="lab">進む速さ</span><span class="chips"><label><input type="radio" name="pace" value="fast">速かった</label><label><input type="radio" name="pace" value="ok">ちょうどよい</label><label><input type="radio" name="pace" value="slow">遅かった</label></span></div>
+    <div class="row"><span class="lab">時間が足りなかった所（いちばん足りなかった所を1つ）</span><span class="chips"><label><input type="radio" name="short" value="none">なかった</label><label><input type="radio" name="short" value="lec">講義</label><label><input type="radio" name="short" value="a">演習A</label><label><input type="radio" name="short" value="b">演習B</label><label><input type="radio" name="short" value="c">演習C</label><label><input type="radio" name="short" value="d">演習D</label><label><input type="radio" name="short" value="wrap">まとめ</label></span></div>
+    <div class="row"><span class="lab">感想・分かりにくかった所（1文。空欄では送れません）</span><span><textarea name="note"></textarea></span></div>
+    <p class="hint">次の回と来年度の進め方を直すために使います。成績には関係しません。</p>
+    <button type="button" class="go">送る</button><span class="msg"></span>
+  </div>
+  <div class="live"><h4>みんなの答え（人数だけ。感想の文は出ません）</h4><div class="lstat" data-show="time"></div><p class="lockmsg">「送る」を押すと、ここに全員の状況が出ます。</p><div data-show="diff"></div></div>
+  </div>
+  <div class="foot">まとめ ／ 第7週目</div>
+</section>
+
+<!-- ============================ REF ============================ -->
+<section class="sheet i2" id="ref">
+  <div class="eyebrow">REFERENCE<span class="badge alt">困ったら</span></div>
+  <h1>困ったとき・用語集</h1>
+  <h2>困ったとき</h2>
+  <table class="levels">
+    <thead><tr><th style="width:42%;">画面に出た文字</th><th>まず確かめること</th></tr></thead>
+    <tbody>
+      <tr><td>ボードに打っても何も起きない</td><td>黒い所をクリックしてから打つ。Enter を押したか。おかしくなったら右上の「最初に戻す」。</td></tr>
+      <tr><td><code>ln: failed to create hard link 'copy.txt': File exists</code></td><td>もう <code>copy.txt</code> がある（2回打った）。そのまま先へ進んでかまいません。</td></tr>
+      <tr><td><code>ln: failed to access 'memo.txt': No such file or directory</code></td><td><code>pwd</code> で今いる場所が <code>~/syspro/week08</code> か。違えば A-2 の <code>cd</code> から。</td></tr>
+      <tr><td>B-2 で <code>rm: remove regular file 'memo.txt'?</code> と聞かれる</td><td><code>y</code> を打って Enter（消してよいかの確認です）。</td></tr>
+      <tr><td>B-2 の ① で何も出ない</td><td>A-2 の <code>ln</code> を飛ばしていないか。<code>ls -li</code> で <code>copy.txt</code> があるか確かめる。</td></tr>
+      <tr><td><code>warning: implicit declaration of function 'stat'</code></td><td><code>#include &lt;sys/stat.h&gt;</code> の行が抜けている。</td></tr>
+      <tr><td><code>error: storage size of 'info' isn't known</code></td><td>同じく <code>#include &lt;sys/stat.h&gt;</code> を確かめる（<code>sys/</code> を忘れやすい）。</td></tr>
+      <tr><td><code>warning: format '%lu' expects …</code></td><td><code>(unsigned long)</code> の付け忘れ。資料と同じ形にする。</td></tr>
+      <tr><td><code>cp.txt: No such file or directory</code>（mystat）</td><td>A-2 の <code>cp</code> を飛ばしていないか。<code>ls</code> で確かめる。</td></tr>
+      <tr><td>D で rename の行が出ない</td><td><code>-e trace=</code> の綴り。出なければ、番号が同じかだけ見て送る。</td></tr>
+      <tr><td>送る欄で「名簿にありません」</td><td>ヘッダーの左に出ている学籍番号を見直す。違っていたら、左下の「変える」から入れ直す。</td></tr>
+      <tr><td>送る欄で「送れませんでした」</td><td>もう一度押す。だめなら手を挙げる。</td></tr>
+    </tbody>
+  </table>
+  <h2>用語集</h2>
+  <dl class="gloss">
+    <dt>ディレクトリ</dt><dd>名前と番号を並べた表。フォルダと呼ばれることもある。</dd>
+    <dt>inode（アイノード）</dt><dd>ファイルの本体の箱。中身の場所・大きさ・リンク数・持ち主・時刻などが入っている。名前は入っていない。</dd>
+    <dt>inode 番号</dt><dd>箱に付いた番号。<code>ls -i</code> で見る。同じディスクの中では、箱ごとに違う。</dd>
+    <dt>リンク数</dt><dd>その箱を指している名前の数。<code>ls -l</code> の3列目。0 になると箱が消える。</dd>
+    <dt>ハードリンク</dt><dd><code>ln</code> で作る、同じ箱のもう1つの名前。番号が同じ。</dd>
+    <dt>シンボリックリンク</dt><dd><code>ln -s</code> で作る、行き先の<b>名前</b>を書いた小さな箱。<code>ls -l</code> の先頭が <code>l</code> で、<code>-&gt;</code> の後ろに行き先が出る。</dd>
+    <dt>stat</dt><dd>名前を渡して、その箱のことを教えてもらうシステムコール。シンボリックリンクはたどる（たどらないのは <code>lstat</code>）。</dd>
+    <dt>rename</dt><dd>名前を書き換えるシステムコール。<code>mv</code> が使う。</dd>
+  </dl>
+  <p class="note">Molay『Unixシステムプログラミング』4章 ／ <code>man 2 stat</code>・<code>man ln</code> ／ Linux標準教科書（LPI-Japan）5.6〜5.8 ／ Eric S. Raymond『伽藍とバザール』山形浩生 訳（教訓12 を引用）。<br>『伽藍とバザール』訳文の版権表示：© 2000 YAMAGATA Hiroo. この版権表示を残す限りにおいてこの翻訳は商業利用を含む複製、再配布が自由に認められる。プロジェクト杉田玄白 正式参加作品。原文 <code>http://www.catb.org/~esr/writings/cathedral-bazaar/</code> ／ 翻訳 <code>http://cruel.org/freeware/cathedral.html</code></p>
+  <div class="foot">困ったとき・用語集 ／ 第7週目</div>
+</section>
+
+<!-- ============================ みんなの進み具合（資料のいちばん最後） ============================ -->
+<section class="sheet k5" id="board">
+  <div class="eyebrow">みんなの進み具合 <span class="badge alt">授業中</span></div>
+  <h1>みんなの進み具合</h1>
+  <p class="lead">手順が1つ終わるたびに、その手順の下の「できた」を押してください。止まったら「ここで止まった」を押すと、先生に届きます。下の数は、1人目が押したときから教室の全員に見えます。出るのは人数だけで、誰が押したかは出ません。</p>
+
+  <div class="live"><h4>手順ごとの「できた」の人数</h4><div class="lstat" data-show="time"></div><div data-show="steps"></div><div data-show="stuck"></div></div>
+
+  <h2>どこまで来たか</h2>
+  <div class="live"><div data-show="progress"></div></div>
+  <h2>送った答え</h2>
+  <div class="live"><h4>ln のあとの番号（予想と、本物）とリンク数（演習A）</h4><div data-show="same"></div></div>
+  <div class="live"><h4>消したあと読めたか（演習B）</h4><div data-show="rmres"></div></div>
+  <div class="live"><h4>mystat と ls -li（演習C）</h4><div data-show="cres"></div></div>
+  <div class="live"><h4>mv の前後で番号は（演習D）</h4><div data-show="mvres"></div></div>
+  <div class="live"><h4>inode ボードは役立ったか（振り返り）</h4><div data-show="tool"></div></div>
+  <h2>授業アンケート</h2>
+  <div class="live"><h4>難しさ・進む速さ・時間が足りなかった所</h4><div data-show="diff"></div></div>
+
+  <div class="foot">みんなの進み具合 ／ 第7週目</div>
+</section>
+
+<div class="help">
+  <div class="panel">
+    <b>どこで止まっていますか</b>
+    <select>
+      <option value="">選んでください</option>
+      <option value="board">inode ボードの使い方</option>
+      <option value="dir">作業場所（mkdir・cd）</option>
+      <option value="ln">ln・ls -li の読み方</option>
+      <option value="sym">シンボリックリンク</option>
+      <option value="type">mystat.c を打つ</option>
+      <option value="gcc">コンパイル（gcc）</option>
+      <option value="other">そのほか</option>
+    </select>
+    <button type="button" class="s">止まっている</button><button type="button" class="r">直った</button>
+    <span class="msg"></span>
+    <span class="shint">状態が変わったら、そのたびに押し直してください</span>
+  </div>
+  <button type="button" class="open">止まったら押す</button>
+</div>
+
+<script>
+(function(){
+  // --- コード欄にコピーボタン ---
+  document.querySelectorAll('pre.code').forEach(function(pre){
+    var w=document.createElement('div'); w.className='codewrap';
+    pre.parentNode.insertBefore(w,pre); w.appendChild(pre);
+    var b=document.createElement('button'); b.type='button'; b.className='copybtn'; b.textContent='コピー';
+    b.addEventListener('click',function(){
+      var t=pre.innerText;
+      var done=function(){ b.textContent='コピーしました'; b.classList.add('done');
+        setTimeout(function(){ b.textContent='コピー'; b.classList.remove('done'); },1600); };
+      if(navigator.clipboard&&navigator.clipboard.writeText){
+        navigator.clipboard.writeText(t).then(done,function(){fallback(t,done);});
+      } else { fallback(t,done); }
+    });
+    w.appendChild(b);
+  });
+  function fallback(t,cb){
+    var ta=document.createElement('textarea'); ta.value=t;
+    ta.style.position='fixed'; ta.style.opacity='0';
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); cb(); }catch(e){}
+    document.body.removeChild(ta);
+  }
+
+  // --- チェックリストをクリックで消し込み ---
+  document.querySelectorAll('.checklist').forEach(function(cl){
+    var items=cl.querySelectorAll('li'), h4=cl.querySelector('h4');
+    var prog=document.createElement('span'); prog.className='ckprog';
+    if(h4) h4.appendChild(prog);
+    var hint=document.createElement('p'); hint.className='ckhint';
+    hint.textContent='※ クリックすると消し込みできます（保存はされません）';
+    if(h4) h4.insertAdjacentElement('afterend',hint);
+    function upd(){ prog.textContent=cl.querySelectorAll('li.done').length+' / '+items.length; }
+    items.forEach(function(li){
+      li.addEventListener('click',function(e){
+        if(e.target.closest('a')) return;
+        li.classList.toggle('done'); upd();
+      });
+    });
+    upd();
+  });
+
+  // --- 現在位置をナビに反映 ---
+  var links=[].slice.call(document.querySelectorAll('.topnav .links a'));
+  var secs=links.map(function(a){ return document.querySelector(a.getAttribute('href')); });
+  function spy(){
+    var idx=-1;
+    secs.forEach(function(s,i){ if(s && s.getBoundingClientRect().top<=96) idx=i; });
+    links.forEach(function(a,i){ a.classList.toggle('on', i===idx); });
+    var on=links[idx];
+    if(on && on.parentNode.scrollWidth>on.parentNode.clientWidth){
+      var p=on.parentNode, l=on.offsetLeft-p.offsetLeft;
+      if(l<p.scrollLeft || l+on.offsetWidth>p.scrollLeft+p.clientWidth){
+        p.scrollTo({left:l-16,behavior:'smooth'});
+      }
+    }
+  }
+  window.addEventListener('scroll',spy,{passive:true});
+  window.addEventListener('resize',spy); spy();
+})();
+
+window.LIVE_URL = "https://script.google.com/macros/s/AKfycbxatyqutdhEm0blkvnno4dkwM66nKEe5rfrV3v3o_5dspHYBw0DSAziCtw0cKH1VvIb5Q/exec";
+// ---- 第7週目：送る欄・手順ごとの「できた」・みんなの結果（送る先は Google スプレッドシート＋Apps Script。week07/live/Code.gs）----
+// 第6週目の live.js と同じ作り。みんなの結果の出し方（A〜D・ボード）だけを第7週目に合わせた（2026-11-29）
+(function(){
+  var URL = window.LIVE_URL || '';
+  var NS = 'syspro-w07';
+  var me = document.querySelector('.me');
+  var sidIn = me && me.querySelector('input[name=sid]');
+  var passIn = me && me.querySelector('input[name=pass]');
+  function store(k, v){ try{ if(v===undefined) return localStorage.getItem(k)||''; localStorage.setItem(k, v); }catch(e){ return ''; } }
+  function sid(){ return sidIn ? sidIn.value.trim() : ''; }
+  function say(el, t, ok){ el.textContent = t; el.className = 'msg ' + (ok ? 'ok' : 'bad'); }
+  if (sidIn){
+    // 第6週目に入れた学籍番号があれば、それを使う（同じブラウザなら入れ直さなくてよい）
+    // 入口（CONVENTIONS 1-11 の viewgate.js）で入れた番号があれば、それも使う
+    var gateSid = ''; try { for (var i = 0; i < localStorage.length; i++){ var k = localStorage.key(i); if (k.indexOf('viewlog-sid-') === 0 && localStorage.getItem(k)) gateSid = localStorage.getItem(k); } }catch(e){}
+    sidIn.value = store(NS + '-sid') || sidIn.value || gateSid || store('syspro-w06-sid');
+    if (sidIn.value) store(NS + '-sid', sidIn.value);
+    var okm = me.querySelector('.ok');
+    var upd = function(){ okm.textContent = sid() ? '下4桁 ' + sid().slice(-4) + ' で送ります' : ''; };
+    var jt = null, joinedSid = '';
+    var join = function(){   // 名簿にあるかを確かめ、入れた人数に数えてもらう（1つの番号につき1回）
+      if (!URL || !sid() || joinedSid === sid()) return;
+      joinedSid = sid();
+      post({act:'join'}, okm, null, function(r){ say(okm, '名簿にあります。下4桁 ' + r.last4 + ' で送ります', true); });
+    };
+    var lastSid = sid();
+    var onSid = function(){
+      lastSid = sid();
+      store(NS + '-sid', sid()); upd(); gate(); markSteps();
+      clearTimeout(jt); if (sid().length >= 8) jt = setTimeout(join, 800);
+    };
+    sidIn.addEventListener('input', onSid);
+    // 入口のスクリプトは input の合図を出さずに欄を書き換えるので、1秒ごとに見て、変わっていたら同じ処理をする
+    setInterval(function(){ if (sid() !== lastSid) onSid(); }, 1000);
+    upd();
+    if (sid()) setTimeout(join, 300);
+  }
+
+  // 送った欄だけ、右（狭い画面では下）に全員の状況を出す。送ったことはブラウザが覚える（学籍番号ごと）
+  function sentKey(act){ return NS + '-sent-' + sid() + '-' + act; }
+  function gate(){
+    document.querySelectorAll('.pair[data-act]').forEach(function(p){
+      var lv = p.querySelector('.live');
+      if (lv) lv.classList.toggle('locked', !(sid() && store(sentKey(p.getAttribute('data-act')))));
+    });
+  }
+  function flash(act){
+    var lv = document.querySelector('.pair[data-act="' + act + '"] .live');
+    if (!lv) return;
+    lv.classList.remove('flash'); void lv.offsetWidth; lv.classList.add('flash');
+  }
+
+  function post(d, msg, btn, done){
+    if (!URL){ say(msg, 'まだ準備中です（先生がこの欄を使えるようにします）', false); return; }
+    if (!sid()){ say(msg, 'いちばん上の欄に、自分の学籍番号を入れてください', false); if(sidIn) sidIn.focus(); return; }
+    d.sid = sid(); d.pass = passIn ? passIn.value : '';
+    if (btn) btn.disabled = true;
+    say(msg, '送っています…', true);
+    fetch(URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(d)})
+      .then(function(x){ return x.json(); })
+      .then(function(r){
+        if (btn) btn.disabled = false;
+        if (!r.ok){ say(msg, r.msg || '受け付けられませんでした', false); return; }
+        if (done) done(r); else say(msg, '受け付けました（下4桁 ' + r.last4 + '）。もう一度送ると書き換わります。', true);
+        if (/^[abcdr]$/.test(d.act)) { store(sentKey(d.act), '1'); gate(); }
+        load().then(function(){ flash(d.act); });
+      })
+      .catch(function(){ if (btn) btn.disabled = false; say(msg, '送れませんでした。もう一度押してください。だめなら手を挙げてください。', false); });
+  }
+
+  // 送る欄：<div class="send" data-act="a"> の中の入力をそのまま送る
+  document.querySelectorAll('.send').forEach(function(box){
+    var act = box.getAttribute('data-act'), btn = box.querySelector('.go'), msg = box.querySelector('.msg');
+    btn.addEventListener('click', function(){
+      var d = {act: act};
+      box.querySelectorAll('input,select,textarea').forEach(function(x){
+        if (!x.name) return;
+        if (x.type === 'radio'){ if (x.checked) d[x.name] = x.value; }
+        else d[x.name] = x.value;
+      });
+      post(d, msg, btn, function(r){
+        say(msg, '受け付けました（下4桁 ' + r.last4 + '）。' + (r.note ? r.note : 'もう一度送ると書き換わります。'), !r.note);
+      });
+    });
+  });
+
+  // 手順ごとの「できた」「ここで止まった」。押したことはブラウザが覚える
+  function stepKey(id){ return NS + '-step-' + sid() + '-' + id; }
+  function markSteps(){
+    document.querySelectorAll('.stepcheck').forEach(function(box){
+      var on = !!(sid() && store(stepKey(box.getAttribute('data-step'))));
+      box.classList.toggle('done', on);
+      box.querySelector('.sdone').textContent = on ? '✓ できた' : 'できた';
+    });
+  }
+  var help = document.querySelector('.help');
+  var ho = help && help.querySelector('.open');
+  function stuckOn(on){ if (!ho) return; ho.classList.toggle('on', on); ho.textContent = on ? '止まっています' : '止まったら押す'; }
+  document.querySelectorAll('.stepcheck').forEach(function(box){
+    var id = box.getAttribute('data-step'), msg = box.querySelector('.msg');
+    box.querySelector('.sdone').addEventListener('click', function(){
+      post({act:'step', step:id}, msg, this, function(){
+        store(stepKey(id), '1'); markSteps(); stuckOn(false);
+        say(msg, '届きました。このあとこの手順でまた止まったら、「ここで止まった」を押し直してください', true);
+      });
+    });
+    box.querySelector('.sstuck').addEventListener('click', function(){
+      post({act:'stuck', where:'step_' + id}, msg, this, function(){
+        stuckOn(true);
+        say(msg, '先生に届きました。直ったら「できた」を押し直してください', true);
+      });
+    });
+  });
+  markSteps();
+
+  // 右下の「止まったら押す」
+  if (help){
+    var hm = help.querySelector('.msg'), hs = help.querySelector('select');
+    ho.addEventListener('click', function(){ help.classList.toggle('show'); });
+    help.querySelector('.s').addEventListener('click', function(){
+      if (!hs.value){ say(hm, '止まっている所を選んでください', false); return; }
+      post({act:'stuck', where:hs.value}, hm, null, function(){ say(hm, '先生に届きました。直ったら「直った」を、別の所で止まったら選び直して「止まっている」を押し直してください', true); stuckOn(true); });
+    });
+    help.querySelector('.r').addEventListener('click', function(){
+      post({act:'stuck', where:''}, hm, null, function(){ say(hm, '直ったことを伝えました。また止まったら、もう一度押してください', true); stuckOn(false); hs.value = ''; });
+    });
+  }
+
+  // みんなの結果
+  function bars(rows, cls, top){   // top を渡すと、その数を棒いっぱいにする（いくつかの bars を同じ物差しで並べるとき）
+    var max = top || 1; if (!top) rows.forEach(function(r){ if (r.n > max) max = r.n; });
+    return '<div class="bars">' + rows.map(function(r){
+      return '<div class="b ' + (r.c || cls || '') + '"><span class="l">' + r.l + '</span><span class="t"><i style="width:' + Math.round(100 * r.n / max) + '%"></i></span><span class="n">' + r.n + '</span></div>';
+    }).join('') + '</div>';
+  }
+  function fill(name, html){ document.querySelectorAll('[data-show="' + name + '"]').forEach(function(el){ el.innerHTML = html; }); }
+  var WAIT = '<p class="wait">先生の合図のあとで出ます。</p>', NONE = '<p class="wait">まだ誰も送っていません。</p>';
+  var SD = [['same', '同じ'], ['diff', '違う']], MV = [['same', '同じ'], ['diff', '変わった']];
+  var NL = [['n0', '0'], ['n1', '1'], ['n2', '2'], ['o', 'そのほか']], YN = [['yes', '出た'], ['no', '出なかった']];
+  function rows(obj, keys, c){ return keys.map(function(k){ return {l:k[1], n:(obj && obj[k[0]]) || 0, c:c}; }); }
+
+  // 手順ごとに「最初の1人が押してから」の分秒（サーバの時刻に合わせる）
+  var FIRST = {}, OFFSET = 0;
+  function tick(){
+    document.querySelectorAll('.selapsed[data-first]').forEach(function(el){
+      var t = FIRST[el.getAttribute('data-first')];
+      if (!t) { el.innerHTML = '最初の1人が押してから <b>--分--秒</b>（まだ誰も押していません）'; return; }
+      var s = Math.max(0, Math.floor((Date.now() + OFFSET - t) / 1000));
+      var m = Math.floor(s / 60), ss = s % 60;
+      el.innerHTML = '最初の1人が押してから <b>' + m + '分' + (ss < 10 ? '0' : '') + ss + '秒</b>';
+    });
+  }
+  setInterval(tick, 1000);
+  // 右上の時刻の下に、いま画面に出ている手順（まだ上へ流れていない最初の「できた」ボタン）の「できた人」を出す
+  var DONE = null, ncd = document.querySelector('.nowclock .ncd'), checks = [].slice.call(document.querySelectorAll('.stepcheck'));
+  function drawDone(){
+    if (!ncd || !checks.length) return;
+    var box = null;
+    for (var i = 0; i < checks.length; i++){ if (checks[i].getBoundingClientRect().bottom > 70){ box = checks[i]; break; } }
+    if (!box) box = checks[checks.length - 1];
+    var id = box.getAttribute('data-step'), name = box.querySelector('.sl').textContent;
+    ncd.textContent = name + '（できた人：' + (DONE && id in DONE ? DONE[id] : '--') + '人）';
+  }
+  window.addEventListener('scroll', drawDone, {passive:true});
+  drawDone();
+
+  function draw(r){
+    var N = r.roster || 48, p = r.progress || {};
+    document.querySelectorAll('[data-show=time]').forEach(function(el){ el.textContent = '更新 ' + r.time + '（10秒ごとに新しくなります）'; });
+    fill('joined', '学籍番号を入れた人<br><span class="bignum">' + r.joined + '</span> ／ ' + N + '人<span class="t">更新 ' + r.time + '</span>');
+    (r.steps || []).forEach(function(x, i){
+      var st = r.stepStuck && r.stepStuck[i] ? r.stepStuck[i].n : 0;
+      fill('step-' + x.k, 'できた <b>' + x.n + '</b>人 ／ 止まっている <b' + (st ? ' class="red"' : '') + '>' + st + '</b>人');
+    });
+    // みんなの進み具合（資料のいちばん最後）：手順ごとの「できた」の人数（Exp と同じ形。2026-11-12）
+    fill('steps', (r.steps || []).length ? bars(r.steps.map(function(x){ return {l:x.l, n:x.n}; }), '', N) : NONE);
+    FIRST = r.stepFirst || {}; if (r.now) OFFSET = r.now - Date.now(); tick();
+    DONE = {}; (r.steps || []).forEach(function(x){ DONE[x.k] = x.n; }); drawDone();
+    var P = [['a1', 'A-1 ボード'], ['a2', 'A-2 本物'], ['a', 'A 送った'], ['b1', 'B-1 ボード'], ['b', 'B 消した'],
+             ['c1', 'C-1 mystat'], ['c', 'C 確かめた'], ['d', 'D mv'], ['r', '振り返り'], ['v', 'アンケート']];
+    fill('progress', '<div class="prog p8">' + P.map(function(x){ return '<div><b>' + (p[x[0]] || 0) + '</b><span>' + x[1] + '</span></div>'; }).join('') +
+      '</div><p class="lstat">' + N + '人中の人数</p>');
+    var S = r.show || {};
+    // A：ln のあとの番号（予想と本物）、リンク数
+    fill('same', !S.a ? WAIT : (!r.a || !r.a.n ? NONE :
+      '<div class="legend"><span class="am">予想</span><span>本物</span></div><div class="cmp3">' +
+      SD.map(function(k){ return '<div class="grp"><div class="gl">番号が ' + k[1] + '</div>' + bars([{l:'予想', n:r.a.pred[k[0]] || 0, c:'am'}, {l:'本物', n:r.a.got[k[0]] || 0}], '', r.a.n) + '</div>'; }).join('') +
+      '</div><p>予想が当たった人：<span class="bignum">' + r.a.hit + '</span> ／ ' + r.a.n + ' 人</p>' +
+      '<h4 style="margin-top:10px;">copy.txt のリンク数</h4>' + bars(rows(r.a.nl, NL.slice(1), 'tl'), '', r.a.n)));
+    // B：消したあと読めたか
+    fill('rmres', !S.b ? WAIT : (!r.b || !r.b.n ? NONE :
+      '<h4 style="margin-top:4px;">① rm memo.txt のあと cat copy.txt</h4>' + bars(rows(r.b.rm, YN), '', r.b.n) +
+      '<h4 style="margin-top:10px;">そのときのリンク数</h4>' + bars(rows(r.b.nl, NL.slice(0, 3), 'tl'), '', r.b.n) +
+      '<h4 style="margin-top:10px;">② rm copy.txt のあと cat sym.txt</h4>' + bars(rows(r.b.sym, YN, 'am'), '', r.b.n) + '<p class="lstat">' + r.b.n + '人が送りました</p>'));
+    // C：mystat
+    fill('cres', !S.c ? WAIT : (!r.c || !r.c.n ? NONE :
+      '<h4 style="margin-top:4px;">mystat と ls -li の番号</h4>' + bars(rows(r.c.match, SD), '', r.c.n) +
+      '<h4 style="margin-top:10px;">ln のあとの cp.txt のリンク数</h4>' + bars(rows(r.c.nl, NL.slice(1), 'tl'), '', r.c.n)));
+    // D：mv の前後の番号
+    fill('mvres', !S.d ? WAIT : (!r.d || !r.d.n ? NONE : bars(rows(r.d.mv, MV))));
+    fill('tool', !S.r ? WAIT : (!r.r || !r.r.tool ? NONE : bars(r.r.tool)));
+    // 授業アンケート：難しさ・進む速さ・時間が足りなかった所（CONVENTIONS 1-12）
+    fill('diff', !S.r ? WAIT : (!r.r || !r.r.n ? NONE :
+      bars([1, 2, 3, 4, 5].map(function(i){ return {l:i + (i === 1 ? '（とても簡単）' : i === 3 ? '（ちょうどよい）' : i === 5 ? '（とても難しい）' : ''), n:r.r.diff[i - 1], c:i >= 4 ? 'am' : ''}; })) +
+      '<p>送った人 <b>' + r.r.n + '</b> 人。4・5 を選んだ人 <span class="bignum">' + (r.r.diff[3] + r.r.diff[4]) + '</span> 人</p>' +
+      (r.r.pace ? '<h4 style="margin-top:10px;">進む速さ</h4>' + bars(r.r.pace) : '') +
+      (r.r.short ? '<h4 style="margin-top:10px;">時間が足りなかった所</h4>' + bars(r.r.short) : '')));
+    var sk = Object.keys(r.stuck || {}).map(function(k){ return r.stuck[k]; }).filter(function(x){ return x.n > 0; });
+    fill('stuck', !S.stuck ? WAIT : '<p>いま止まっている人 <span class="bignum">' + (r.stuckN || 0) + '</span> 人</p>' + (sk.length ? bars(sk, 'am') : ''));
+    if (passIn) me.querySelector('.passrow').style.display = r.pass ? 'block' : 'none';
+  }
+  function load(){
+    if (!URL){ fill('progress', '<p class="wait">まだ準備中です。</p>'); return Promise.resolve(); }
+    return fetch(URL).then(function(x){ return x.json(); }).then(function(r){ if (r.ok) draw(r); })
+      .catch(function(){ document.querySelectorAll('[data-show=time]').forEach(function(el){ el.textContent = '集計を読めませんでした。しばらくしてからもう一度読みます。'; }); });
+  }
+  gate();
+  load();
+  setInterval(function(){ if (document.visibilityState !== 'hidden') load(); }, 10000);
+})();
+
+// ---- 右上の現在時刻：いま見ている節の予定の終わりの5分前から黄色、過ぎたら赤（tkoita/Exp の CLOCK_JS と同じ形）
+// 色を付けるのは授業の日＝火曜の 8:50〜10:40 だけ（ほかの日時に読んでも赤くならないように）。時刻は見ている PC の時計
+(function(){
+  var el = document.querySelector('.nowclock'); if (!el) return;
+  var t = el.querySelector('.nct'), m = el.querySelector('.ncm'), bar = el.querySelector('.ncb'), fill = bar && bar.querySelector('i');
+  var secs = [].slice.call(document.querySelectorAll('section.sheet'));
+  function min(s){ var p = s.split(':'); return +p[0] * 60 + +p[1]; }
+  function cur(){ var c = null; secs.forEach(function(s){ if (s.getBoundingClientRect().top <= 120) c = s; }); return c; }
+  function draw(){
+    var d = window.NOWCLOCK_TEST ? new Date(window.NOWCLOCK_TEST) : new Date();
+    var hm = d.getHours() * 60 + d.getMinutes();
+    t.textContent = d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2);
+    var s = cur(), cls = '', msg = '', bcls = '', pct = 100;   // 横棒＝その節の残り時間（始まる前は 100%、過ぎたら赤）
+    if (s && s.dataset.end && d.getDay() === 2 && hm >= 530 && hm <= 640){
+      var e = min(s.dataset.end), left = e - hm;
+      var st = s.dataset.start ? min(s.dataset.start) : e, now = hm + d.getSeconds() / 60;
+      bcls = 'run';
+      if (now >= e){ bcls = 'over'; pct = 100; }
+      else if (now > st){ pct = Math.max(2, 100 * (e - now) / (e - st)); if (e - now <= 5) bcls = 'soon'; }
+      msg = s.dataset.label + ' は ' + s.dataset.end + ' まで';
+      if (left <= 0){ cls = 'over'; msg += left < 0 ? '（' + (-left) + '分オーバー）' : '（時間です）'; }
+      else if (left <= 5){ cls = 'soon'; msg += '（あと' + left + '分）'; }
+    }
+    el.className = 'nowclock' + (cls ? ' ' + cls : ''); m.textContent = msg;
+    if (bar){ bar.className = 'ncb' + (bcls ? ' ' + bcls : ''); fill.style.width = pct + '%'; }
+  }
+  draw(); setInterval(draw, 1000);
+  window.addEventListener('scroll', draw, {passive:true});
+})();
+
+// ---- 第7週目：inode ボード（2026-11-29）----
+// 練習用の端末にコマンドを打つと、右の「名前の表（ディレクトリ）」と「番号の付いた箱（inode）」が動く。
+// 本物のファイルには何もしない。ページの中だけで動き、どこにも送らない。
+//
+// 使い方（HTML）:
+//   <div class="iboard" data-chips="echo hello &gt; memo.txt|ls -li|…" data-pre="（あらかじめ打っておくコマンドを ; で区切る）"></div>
+// 打てるコマンド: ls（-i -l -li）・touch・echo … > / >>・cat・ln・ln -s・cp・mv・rm・./mystat・pwd・clear・help・reset
+(function(){
+  var DIR = '/home/you/syspro/week08', BASE = 101;
+  function esc(s){ return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function c(s){ return '<code>' + esc(s) + '</code>'; }
+  function show(s){ return s.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/\t/g, '\\t'); }
+
+  function Board(root){
+    var S = { dir: [], ino: {}, gone: {}, goneRows: [], hot: {}, hotRows: {}, newRows: {}, newBox: {}, read: {} };
+    var hist = [], hp = 0;
+    root.innerHTML =
+      '<div class="ib-head"><b>inode ボード</b><span class="ib-sub">練習用の端末です。本物のファイルは変わりません</span>' +
+      '<button type="button" class="ib-reset">最初に戻す</button></div>' +
+      '<div class="ib-chips"><span class="ib-cl">押すと下に入ります（Enter で実行）：</span></div>' +
+      '<div class="ib-body"><div class="ib-term"><div class="ib-out"></div>' +
+      '<div class="ib-line"><span class="p">you@linux:week08$</span><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ここに打つ（help で一覧）"></div></div>' +
+      '<div class="ib-vis"><svg class="ib-arrows"></svg><div class="ib-cols">' +
+      '<div class="ib-dir"><p class="ib-cap"><i></i>名前の表（ディレクトリ week08 の中身）</p><div class="ib-dirpath">' + esc(DIR) + '</div><div class="ib-tabw"></div></div>' +
+      '<div class="ib-boxes"><p class="ib-cap"><i></i>番号の付いた箱（inode）</p><div class="ib-boxw"></div></div>' +
+      '</div></div></div>' +
+      '<div class="ib-say"><span class="k">いまの1手</span>コマンドを打つと、ここに「何が起きたか」が出ます。</div>' +
+      '<div class="ib-note">ボードの番号は見やすいように 101 から振っています。本物の番号は 7 桁ほどの大きな数です（番号の大きさに意味はありません）。</div>';
+    var out = root.querySelector('.ib-out'), inp = root.querySelector('.ib-line input'), term = root.querySelector('.ib-term');
+    var tabw = root.querySelector('.ib-tabw'), boxw = root.querySelector('.ib-boxw'), svg = root.querySelector('svg.ib-arrows');
+    var vis = root.querySelector('.ib-vis'), say = root.querySelector('.ib-say'), chipsEl = root.querySelector('.ib-chips');
+    var chips = (root.getAttribute('data-chips') || '').split('|').filter(Boolean);
+    var pre = (root.getAttribute('data-pre') || '').split(';').map(function(x){ return x.trim(); }).filter(Boolean);
+
+    chips.forEach(function(cmd){
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = cmd;
+      b.addEventListener('click', function(){ inp.value = cmd; inp.focus(); });
+      chipsEl.appendChild(b);
+    });
+    if (!chips.length) chipsEl.style.display = 'none';
+    var done = [];
+    function markChips(){
+      var bs = chipsEl.querySelectorAll('button'), nextSet = false;
+      for (var i = 0; i < bs.length; i++){
+        bs[i].classList.toggle('did', !!done[i]);
+        bs[i].classList.remove('nextc');
+        if (!done[i] && !nextSet){ bs[i].classList.add('nextc'); nextSet = true; }
+      }
+    }
+
+    // ---------------------------------------------------------------- 状態の操作
+    function find(name){ for (var i = 0; i < S.dir.length; i++) if (S.dir[i].name === name) return S.dir[i]; return null; }
+    function newIno(type, data){
+      var n = BASE; while (S.ino[n]) n++;
+      S.ino[n] = { n: n, type: type, nlink: 1, data: data || '' };
+      S.newBox[n] = 1; S.hot[n] = 1;
+      return n;
+    }
+    function addRow(name, n){ S.dir.push({ name: name, ino: n }); S.newRows[name] = 1; }
+    function unlinkRow(row){
+      S.dir.splice(S.dir.indexOf(row), 1);
+      S.goneRows.push({ name: row.name, ino: row.ino, at: S.dir.length });
+      var I = S.ino[row.ino]; I.nlink--;
+      if (I.nlink <= 0){ S.gone[row.ino] = I; delete S.ino[row.ino]; } else S.hot[row.ino] = 1;
+      return I;
+    }
+    // シンボリックリンクをたどって、最後の行を返す（たどれなければ {miss: 名前}）
+    function resolve(name, depth){
+      var r = find(name);
+      if (!r) return { miss: name };
+      var I = S.ino[r.ino];
+      if (I.type === 'link'){
+        if ((depth || 0) > 8) return { loop: true };
+        S.read[r.ino] = 1;
+        return resolve(I.data, (depth || 0) + 1);
+      }
+      return { row: r, I: I };
+    }
+    function sizeOf(I){ return I.type === 'link' ? I.data.length : utf8len(I.data); }
+    function utf8len(s){ try { return new TextEncoder().encode(s).length; } catch(e){ return s.length; } }
+
+    // ---------------------------------------------------------------- 出力
+    function line(html){ var d = document.createElement('div'); d.innerHTML = html; out.appendChild(d); }
+    function err(t){ line('<span class="e">' + esc(t) + '</span>'); }
+    function txt(t){ line(esc(t)); }
+    function explain(html){ say.innerHTML = '<span class="k">いまの1手</span>' + html; }
+    function lsTime(){
+      var d = new Date(), p = function(x){ return (x < 10 ? '0' : '') + x; };
+      return (d.getMonth() + 1) + '月 ' + (d.getDate() < 10 ? ' ' : '') + d.getDate() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+    }
+    function pad(s, n, left){ s = String(s); while (s.length < n) s = left ? s + ' ' : ' ' + s; return s; }
+
+    // ---------------------------------------------------------------- コマンド
+    function tokenize(s){
+      var t = [], cur = '', q = null, has = false;
+      for (var i = 0; i < s.length; i++){
+        var ch = s[i];
+        if (q){ if (ch === q) q = null; else cur += ch; continue; }
+        if (ch === '"' || ch === "'"){ q = ch; has = true; continue; }
+        if (ch === '>'){
+          if (cur || has){ t.push(cur); cur = ''; has = false; }
+          if (s[i + 1] === '>'){ t.push('>>'); i++; } else t.push('>');
+          continue;
+        }
+        if (/\s/.test(ch)){ if (cur || has){ t.push(cur); cur = ''; has = false; } continue; }
+        cur += ch;
+      }
+      if (cur || has) t.push(cur);
+      return t;
+    }
+
+    function run(raw, quiet){
+      S.hot = {}; S.hotRows = {}; S.newRows = {}; S.newBox = {}; S.read = {}; S.gone = {}; S.goneRows = [];
+      var cmdline = raw.trim();
+      if (!quiet) line('<span class="p">you@linux:week08$</span> <span class="c">' + esc(cmdline) + '</span>');
+      if (!cmdline){ draw(); return; }
+      var t = tokenize(cmdline), cmd = t[0], a = t.slice(1);
+      var say1 = null;
+      try {
+        if (cmd === 'help'){
+          txt('打てるコマンド：ls ／ ls -i ／ ls -l ／ ls -li ／ touch 名前 ／ echo 文字 > 名前 ／ echo 文字 >> 名前');
+          txt('               cat 名前 ／ ln 元 新 ／ ln -s 元 新 ／ cp 元 新 ／ mv 元 新 ／ rm 名前 ／ ./mystat 名前');
+          txt('               pwd ／ clear（画面を消す）／ reset（最初に戻す）');
+          say1 = '使えるコマンドを出しました。ボードの中だけで動くので、何を打っても本物のファイルは変わりません。';
+        } else if (cmd === 'clear'){ out.innerHTML = ''; say1 = '画面だけを消しました（名前の表と箱はそのまま）。';
+        } else if (cmd === 'reset'){ reset(); return;
+        } else if (cmd === 'pwd'){ txt(DIR); say1 = '今いる場所（ディレクトリ）を出しました。右の青い表が、このディレクトリの中身です。';
+        } else if (cmd === 'cd' || cmd === 'mkdir' || cmd === 'rmdir'){ err('（このボードでは ' + cmd + ' は使えません。本物の端末で試してください）'); say1 = 'このボードは week08 の1つの表だけを見せます。';
+        } else if (cmd === 'ls') say1 = doLs(a);
+        else if (cmd === 'touch') say1 = doTouch(a);
+        else if (cmd === 'echo') say1 = doEcho(a);
+        else if (cmd === 'cat') say1 = doCat(a);
+        else if (cmd === 'ln') say1 = doLn(a);
+        else if (cmd === 'cp') say1 = doCp(a);
+        else if (cmd === 'mv') say1 = doMv(a);
+        else if (cmd === 'rm') say1 = doRm(a);
+        else if (cmd === './mystat' || cmd === 'mystat') say1 = doMystat(a, cmd);
+        else { err('bash: ' + cmd + ': command not found'); say1 = c(cmd) + ' はこのボードでは使えません。<b>help</b> で一覧を出せます。'; }
+      } catch (e){ err('（ボードの中でエラーが起きました：' + e.message + '）'); }
+      if (!quiet && say1) explain(say1);
+      draw();
+      term.scrollTop = term.scrollHeight;
+    }
+
+    function doLs(a){
+      var opt = '', names = [];
+      a.forEach(function(x){ if (x[0] === '-') opt += x.slice(1); else names.push(x); });
+      var bad = opt.replace(/[ila1]/g, '');
+      if (bad){ err("ls: invalid option -- '" + bad[0] + "'"); return 'このボードの ' + c('ls') + ' は ' + c('-i') + '・' + c('-l') + ' だけです。'; }
+      var I_ = opt.indexOf('i') >= 0, L_ = opt.indexOf('l') >= 0;
+      var rows = [];
+      if (names.length){
+        names.forEach(function(n){ var r = find(n); if (!r) err("ls: cannot access '" + n + "': No such file or directory"); else rows.push(r); });
+      } else rows = S.dir.slice();
+      rows.sort(function(x, y){ return x.name < y.name ? -1 : x.name > y.name ? 1 : 0; });
+      rows.forEach(function(r){ S.hotRows[r.name] = 1; });
+      if (L_){
+        if (!names.length) txt('合計 ' + rows.length * 4);
+        var w = 1; rows.forEach(function(r){ w = Math.max(w, String(sizeOf(S.ino[r.ino])).length); });
+        rows.forEach(function(r){
+          var I = S.ino[r.ino]; S.hot[r.ino] = 1;
+          var mode = I.type === 'link' ? 'lrwxrwxrwx' : '-rw-r--r--';
+          var s = (I_ ? '<span class="hi">' + r.ino + '</span> ' : '') + mode + ' <span class="hi">' + I.nlink + '</span> you you ' +
+            pad(sizeOf(I), w) + ' ' + lsTime() + ' ' + esc(r.name) + (I.type === 'link' ? ' -&gt; ' + esc(I.data) : '');
+          line(s);
+        });
+      } else if (rows.length){
+        line(rows.map(function(r){ return (I_ ? '<span class="hi">' + r.ino + '</span> ' : '') + esc(r.name); }).join('  '));
+      }
+      if (!rows.length) return '表は空です。' + c('ls') + ' は名前の表を読んで、名前を並べるだけです。';
+      if (L_ && I_) return c('ls -li') + ' は、<b>表の番号（左端・黄色）</b>と、<b>箱の中のリンク数（3列目・黄色）</b>を出します。<b>同じ番号の名前は、同じ箱を指しています。</b>本物の端末の ' + c('ls -li') + ' と、番号の<b>重なり方</b>・リンク数を見比べてください（番号そのものは違います）。';
+      if (L_) return c('ls -l') + ' は名前の表を読んだあと、<b>それぞれの箱も見に行って</b>、リンク数（3列目）や大きさを出します。';
+      if (I_) return c('ls -i') + ' は、名前の表の<b>名前と番号</b>を出します（箱は見に行きません）。';
+      return c('ls') + ' は名前の表を読んで、<b>名前だけ</b>を並べます。番号も見たいときは ' + c('ls -li') + '。';
+    }
+
+    function doTouch(a){
+      if (!a.length){ err('touch: missing file operand'); return c('touch 名前') + ' の形で打ちます。'; }
+      var msgs = [];
+      a.forEach(function(n){
+        var r = find(n);
+        if (r){ S.hotRows[n] = 1; S.hot[r.ino] = 1; msgs.push(c(n) + ' はもうあるので、<b>時刻だけ</b>新しくしました（表も箱も増えません）。'); return; }
+        var k = newIno('file', ''); addRow(n, k);
+        msgs.push('中身 0 バイトの<b>新しい箱 ' + k + '</b> を作り、名前の表に <b>' + esc(n) + ' → ' + k + '</b> の1行を足しました。');
+      });
+      return msgs.join('<br>');
+    }
+
+    // 書く先を決める（シンボリックリンクなら行き先の名前に。無ければその名前で作る）
+    function writeTarget(name, text, append){
+      var r = find(name), via = '';
+      var depth = 0;
+      while (r && S.ino[r.ino].type === 'link' && depth < 9){ S.read[r.ino] = 1; via = name; name = S.ino[r.ino].data; r = find(name); depth++; }
+      if (r){
+        var I = S.ino[r.ino];
+        I.data = append ? I.data + text : text; S.hot[r.ino] = 1; S.hotRows[r.name] = 1;
+        var others = S.dir.filter(function(x){ return x.ino === r.ino; }).map(function(x){ return x.name; });
+        var s = (via ? c(via) + ' はシンボリックリンクなので、紙に書いてある名前 ' + c(name) + ' をたどって、' : '') +
+          '<b>箱 ' + r.ino + ' の中身を' + (append ? '書き足しました' : '書き換えました') + '</b>。名前の表は変わりません。';
+        if (others.length > 1) s += '<br>この箱を指している名前は <b>' + others.map(esc).join('・') + '</b> の ' + others.length + ' つ。<b>どの名前で読んでも、新しい中身が出ます</b>（箱が1つだから）。';
+        return s;
+      }
+      if (name.indexOf('/') >= 0){ err('bash: ' + name + ': No such file or directory'); return 'このボードでは、別のディレクトリには書けません。'; }
+      var k = newIno('file', text); addRow(name, k);
+      return (via ? c(via) + ' はシンボリックリンクで、行き先の ' + c(name) + ' が無かったので、<b>その名前で新しく作りました</b>。' : '') +
+        '<b>新しい箱 ' + k + '</b> を作って中身を入れ、名前の表に <b>' + esc(name) + ' → ' + k + '</b> の1行を足しました。';
+    }
+
+    function doEcho(a){
+      var i = a.indexOf('>'), j = a.indexOf('>>'), k = i >= 0 ? i : j;
+      var words = k >= 0 ? a.slice(0, k) : a, text = words.join(' ') + '\n';
+      if (k < 0){ txt(words.join(' ')); return c('echo') + ' は文字を画面（1番）に出すだけです。' + c('> 名前') + ' を付けると、ファイルに書きます。'; }
+      var f = a[k + 1];
+      if (!f){ err('bash: syntax error near unexpected token `newline\''); return c('>') + ' の後ろに、ファイルの名前が要ります。'; }
+      return writeTarget(f, text, j >= 0 && i < 0);
+    }
+
+    function doCat(a){
+      if (!a.length){ err('（このボードでは、cat の後ろに名前が要ります）'); return c('cat 名前') + ' の形で打ちます。'; }
+      var msgs = [];
+      a.forEach(function(n){
+        var r0 = find(n);
+        var res = resolve(n);
+        if (res.loop){ err('cat: ' + n + ': Too many levels of symbolic links'); msgs.push('シンボリックリンクが輪になっていて、たどり着けません。'); return; }
+        if (res.miss){
+          err('cat: ' + n + ': No such file or directory');
+          if (r0){ S.hotRows[n] = 1; msgs.push('<span class="r">' + c(n) + ' はシンボリックリンクで、紙には ' + c(res.miss) + ' と書いてあります。でも名前の表に ' + c(res.miss) + ' が無いので、読めません。</span>箱 ' + r0.ino + '（紙）は残っていますが、行き先がありません。'); }
+          else msgs.push('名前の表に ' + c(n) + ' がありません。');
+          return;
+        }
+        var I = res.I; S.read[res.row.ino] = 1; S.hotRows[n] = 1;
+        if (I.data) out.appendChild(Object.assign(document.createElement('div'), { textContent: I.data.replace(/\n$/, '') }));
+        if (r0.name !== res.row.name) msgs.push(c(n) + ' の箱（紙）には ' + c(res.row.name) + ' と書いてあるので、表で ' + c(res.row.name) + ' を探し、<b>箱 ' + res.row.ino + '</b> の中身を読みました。');
+        else msgs.push('表で ' + c(n) + ' を探して番号 <b>' + r0.ino + '</b> を知り、<b>箱 ' + r0.ino + ' の中身</b>を読みました。' + (I.nlink > 1 ? 'この箱を指す名前はほかにもあります（リンク数 ' + I.nlink + '）。' : ''));
+      });
+      return msgs.join('<br>');
+    }
+
+    function doLn(a){
+      var sym = false, args = [];
+      a.forEach(function(x){ if (x === '-s') sym = true; else if (x[0] === '-') {} else args.push(x); });
+      if (args.length !== 2){ err('ln: missing file operand'); return c('ln 元の名前 新しい名前') + '（シンボリックリンクは ' + c('ln -s') + '）の形で打ちます。'; }
+      var src = args[0], dst = args[1];
+      if (find(dst)){ err("ln: failed to create " + (sym ? 'symbolic' : 'hard') + " link '" + dst + "': File exists"); S.hotRows[dst] = 1; return '<span class="r">' + c(dst) + ' はもう表にあります。</span>同じ名前を2行は作れません。'; }
+      if (sym){
+        var k = newIno('link', src); addRow(dst, k);
+        var tr = find(src);
+        return '<b>新しい箱 ' + k + '（シンボリックリンク）</b> を作りました。中身は「' + esc(src) + '」という<b>名前の文字だけ</b>です（大きさ ' + src.length + ' バイト）。' +
+          (tr ? '箱 ' + tr.ino + ' のリンク数は<b>増えません</b>（' + S.ino[tr.ino].nlink + ' のまま）。' : '<span class="r">いま表に ' + c(src) + ' は無いのに、作れてしまいました。</span>シンボリックリンクは、行き先があるかを確かめません。');
+      }
+      var r = find(src);
+      if (!r){ err("ln: failed to access '" + src + "': No such file or directory"); return '<span class="r">名前の表に ' + c(src) + ' がありません。</span>ハードリンクは、いまある箱にしか付けられません。'; }
+      var I = S.ino[r.ino]; I.nlink++; addRow(dst, r.ino); S.hot[r.ino] = 1; S.hotRows[src] = 1;
+      return '<b>箱は作りません。</b>名前の表に <b>' + esc(dst) + ' → ' + r.ino + '</b> の1行を足し、箱 ' + r.ino + ' の<b>リンク数を ' + (I.nlink - 1) + ' → ' + I.nlink + '</b> にしました。<br>' +
+        c(src) + ' と ' + c(dst) + ' は、<b>同じ箱の2つの名前</b>です。どちらが「本物」ということはありません。';
+    }
+
+    function doCp(a){
+      var args = a.filter(function(x){ return x[0] !== '-'; });
+      if (args.length !== 2){ err('cp: missing file operand'); return c('cp 元の名前 新しい名前') + ' の形で打ちます。'; }
+      var res = resolve(args[0]);
+      if (res.miss){ err("cp: cannot stat '" + args[0] + "': No such file or directory"); return '名前の表に ' + c(args[0]) + '（の行き先）がありません。'; }
+      var d = find(args[1]);
+      if (d && d.ino === res.row.ino){ err("cp: '" + args[0] + "' and '" + args[1] + "' are the same file"); return '2つの名前は同じ箱を指しているので、写す必要がありません。'; }
+      var data = res.I.data;
+      if (d){
+        writeTarget(args[1], data, false);
+        return '写し先 ' + c(args[1]) + ' はもうあるので、<b>その箱（' + find(args[1]).ino + '）の中身を上書き</b>しました。番号は変わりません。';
+      }
+      var k = newIno('file', data); addRow(args[1], k); S.read[res.row.ino] = 1;
+      return '<b>新しい箱 ' + k + '</b> を作り、箱 ' + res.row.ino + ' の中身を<b>写しました</b>。番号が違うので、<b>別のファイル</b>です。片方を書き換えても、もう片方は変わりません。';
+    }
+
+    function doMv(a){
+      var args = a.filter(function(x){ return x[0] !== '-'; });
+      if (args.length !== 2){ err('mv: missing file operand'); return c('mv 元の名前 新しい名前') + ' の形で打ちます。'; }
+      var r = find(args[0]);
+      if (!r){ err("mv: cannot stat '" + args[0] + "': No such file or directory"); return '名前の表に ' + c(args[0]) + ' がありません。'; }
+      var d = find(args[1]), extra = '';
+      if (d){
+        if (d.ino === r.ino){ err("mv: '" + args[0] + "' and '" + args[1] + "' are the same file"); return '2つの名前は同じ箱を指しています。'; }
+        var I = unlinkRow(d);
+        extra = '<br>もとからあった ' + c(args[1]) + ' の行は消え、箱 ' + d.ino + ' のリンク数は ' + (I.nlink + 1) + ' → ' + I.nlink + (I.nlink ? '' : '（<span class="r">箱も消えた</span>）') + '。';
+      }
+      r.name = args[1]; S.hotRows[args[1]] = 1; S.hot[r.ino] = 1;
+      return '<b>箱はそのまま</b>（番号 ' + r.ino + '）。名前の表の名前だけを ' + c(args[0]) + ' → ' + c(args[1]) + ' に<b>書き換えました</b>。中身は1バイトも動いていません。' + extra;
+    }
+
+    function doRm(a){
+      var names = a.filter(function(x){ return x[0] !== '-'; }), force = a.indexOf('-f') >= 0;
+      if (!names.length){ err('rm: missing operand'); return c('rm 名前') + ' の形で打ちます。'; }
+      var msgs = [];
+      names.forEach(function(n){
+        var r = find(n);
+        if (!r){ if (!force) err("rm: cannot remove '" + n + "': No such file or directory"); msgs.push('名前の表に ' + c(n) + ' がありません。'); return; }
+        var k = r.ino, I = unlinkRow(r);
+        var s = '名前の表から <b>' + esc(n) + ' の行を消し</b>、箱 ' + k + ' の<b>リンク数を ' + (I.nlink + 1) + ' → ' + I.nlink + '</b> にしました。';
+        if (I.nlink > 0){
+          var others = S.dir.filter(function(x){ return x.ino === k; }).map(function(x){ return x.name; });
+          s += '<br><b>箱 ' + k + ' はまだ残っています</b>（' + others.map(esc).join('・') + ' が指しているため）。中身も消えていません。';
+        } else s += '<br><span class="r">リンク数が 0 になったので、箱 ' + k + ' も消えました。</span>' + (I.type === 'link' ? '（シンボリックリンクの紙が消えただけで、行き先は変わりません）' : '');
+        var dang = S.dir.filter(function(x){ var J = S.ino[x.ino]; return J && J.type === 'link' && J.data === n; });
+        if (dang.length) s += '<br><span class="r">' + dang.map(function(x){ return c(x.name); }).join('・') + ' の紙には ' + c(n) + ' と書いてありますが、その名前はもう表にありません。</span>';
+        msgs.push(s);
+      });
+      return msgs.join('<br>');
+    }
+
+    function doMystat(a, cmd){
+      if (!a.length){ err('(null): Bad address'); return '演習Cの ' + c('mystat') + ' は、後ろに名前が要ります。'; }
+      var n = a[0], res = resolve(n);
+      if (res.miss || res.loop){ err(n + ': No such file or directory'); return c('stat') + ' は名前の表で ' + c(res.miss || n) + ' を探しましたが、ありませんでした（-1）。'; }
+      var r0 = find(n);
+      txt('番号 ' + res.row.ino + '  リンク数 ' + res.I.nlink + '  大きさ ' + sizeOf(res.I) + '  ' + n);
+      S.read[res.row.ino] = 1; S.hotRows[n] = 1;
+      return '演習Cの ' + c('mystat') + ' と同じ出力です。' + c('stat') + ' は名前の表で番号を知り、<b>箱 ' + res.row.ino + '</b> の中のリンク数と大きさを返します。' +
+        (r0.ino !== res.row.ino ? '<br>' + c(n) + ' はシンボリックリンクなので、' + c('stat') + ' は<b>行き先の箱</b>のことを返しました（' + c('ls -li') + ' に出る番号 ' + r0.ino + ' とは違います）。' : '');
+    }
+
+    // ---------------------------------------------------------------- 描く
+    function draw(){
+      var rows = S.dir.map(function(r){ return { name: r.name, ino: r.ino, cls: (S.newRows[r.name] ? 'new ' : '') + (S.hotRows[r.name] ? 'hot' : '') }; });
+      S.goneRows.forEach(function(g){ rows.splice(Math.min(g.at, rows.length), 0, { name: g.name, ino: g.ino, cls: 'gone' }); });
+      tabw.innerHTML = '<table class="ib-tab"><thead><tr><th>名前</th><th style="text-align:right">番号</th></tr></thead><tbody>' +
+        (rows.length ? rows.map(function(r){ return '<tr class="' + r.cls + '" data-name="' + esc(r.name) + '" data-ino="' + r.ino + '"><td>' + esc(r.name) + '</td><td class="ino">' + r.ino + '</td></tr>'; }).join('')
+          : '<tr class="empty"><td colspan="2">（まだ何もありません）</td></tr>') + '</tbody></table>';
+      var all = {};
+      Object.keys(S.ino).forEach(function(k){ all[k] = S.ino[k]; });
+      Object.keys(S.gone).forEach(function(k){ all[k] = S.gone[k]; });
+      var keys = Object.keys(all).map(Number);
+      // 箱は、名前の表で最初に出てくる順に並べる（線が交差しにくいように）
+      var order = {}; rows.forEach(function(r, i){ if (!(r.ino in order)) order[r.ino] = i; });
+      keys.sort(function(x, y){ return (x in order ? order[x] : 999) - (y in order ? order[y] : 999) || x - y; });
+      boxw.innerHTML = keys.length ? keys.map(function(k){
+        var I = all[k], gone = !!S.gone[k], link = I.type === 'link';
+        var dang = link && !gone && !find(I.data);
+        var cls = 'ib-box' + (link ? ' link' : '') + (dang ? ' dangling' : '') + (gone ? ' gone' : '') + (S.newBox[k] ? ' new' : '') + (S.hot[k] && !gone ? ' hot' : '') + (S.read[k] && !gone ? ' read' : '');
+        return '<div class="' + cls + '" data-ino="' + k + '"><div class="bh"><span class="bn">' + k + '</span><span class="bk">' + (link ? 'シンボリックリンク' : 'ふつうのファイル') + '</span>' +
+          '<span class="bl">リンク数<b>' + (gone ? 0 : I.nlink) + '</b></span></div>' +
+          '<div class="bd"><span class="sz">' + sizeOf(I) + ' B</span>' + (link ? '→ 名前「' + esc(I.data) + '」' : (I.data ? esc(show(I.data)) : '<span style="color:#94a3b8">（空）</span>')) + '</div>' +
+          (dang ? '<span class="warn">表に「' + esc(I.data) + '」が無い（行き先がない）</span>' : '') + '</div>';
+      }).join('') : '<div class="ib-nobox">（箱はまだありません）</div>';
+      requestAnimationFrame(arrows);
+    }
+
+    function arrows(){
+      var vb = vis.getBoundingClientRect();
+      svg.setAttribute('viewBox', '0 0 ' + vb.width + ' ' + vb.height);
+      var g = '<defs>' +
+        '<marker id="' + uid + 'b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1668B5"/></marker>' +
+        '<marker id="' + uid + 'r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#BE3E1B"/></marker>' +
+        '<marker id="' + uid + 't" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0F6B60"/></marker></defs>';
+      var boxes = {};
+      boxw.querySelectorAll('.ib-box').forEach(function(b){ boxes[b.getAttribute('data-ino')] = b.getBoundingClientRect(); });
+      var rowsR = {};
+      tabw.querySelectorAll('tr[data-name]').forEach(function(tr){
+        var r = tr.getBoundingClientRect(), k = tr.getAttribute('data-ino'), B = boxes[k], gone = tr.classList.contains('gone');
+        if (!gone) rowsR[tr.getAttribute('data-name')] = r;
+        if (!B) return;
+        var x1 = r.right - vb.left + 2, y1 = r.top + r.height / 2 - vb.top, x2 = B.left - vb.left - 3, y2 = B.top + 16 - vb.top;
+        var mx = (x1 + x2) / 2;
+        var col = gone ? '#BE3E1B' : '#1668B5';
+        g += '<path d="M' + x1 + ',' + y1 + ' C' + mx + ',' + y1 + ' ' + mx + ',' + y2 + ' ' + x2 + ',' + y2 + '" fill="none" stroke="' + col + '" stroke-width="2.4"' +
+          (gone ? ' stroke-dasharray="3 5" opacity=".7"' : '') + ' marker-end="url(#' + uid + (gone ? 'r' : 'b') + ')"/>';
+        g += '<circle cx="' + x1 + '" cy="' + y1 + '" r="3.2" fill="' + col + '"/>';
+      });
+      // シンボリックリンク：紙（箱）から、書いてある名前の行へ（緑の点線）
+      boxw.querySelectorAll('.ib-box.link:not(.gone)').forEach(function(b){
+        var I = S.ino[b.getAttribute('data-ino')]; if (!I) return;
+        var R = rowsR[I.data]; if (!R) return;
+        var B = b.getBoundingClientRect();
+        var x1 = B.left - vb.left + 10, y1 = B.bottom - vb.top - 4, x2 = R.right - vb.left + 4, y2 = R.top + R.height / 2 - vb.top + 4;
+        g += '<path d="M' + x1 + ',' + y1 + ' C' + (x1 - 10) + ',' + (y1 + 34) + ' ' + (x2 + 46) + ',' + (y2 + 26) + ' ' + x2 + ',' + y2 + '" fill="none" stroke="#0F6B60" stroke-width="2.2" stroke-dasharray="5 4" marker-end="url(#' + uid + 't)"/>';
+      });
+      svg.innerHTML = g;
+    }
+    var uid = 'ib' + Math.random().toString(36).slice(2, 8);
+
+    function reset(){
+      S.dir = []; S.ino = {}; S.gone = {}; S.goneRows = []; S.hot = {}; S.hotRows = {}; S.newRows = {}; S.newBox = {}; S.read = {};
+      done = []; markChips();
+      out.innerHTML = '';
+      line('<span class="n">練習用の端末です（本物ではありません）。上のボタンを押すか、自分で打って Enter。help で一覧。</span>');
+      pre.forEach(function(p){ run(p, true); });
+      S.hot = {}; S.hotRows = {}; S.newRows = {}; S.newBox = {}; S.read = {};
+      if (pre.length){
+        line('<span class="n">（演習の前の分を、もう打ってあります：' + esc(pre.join(' ; ')) + '）</span>');
+        explain('前の演習の状態から始めます。右の表と箱が、いまの week08 です。');
+      } else explain('コマンドを打つと、ここに「何が起きたか」が出ます。');
+      draw();
+    }
+
+    inp.addEventListener('keydown', function(e){
+      if (e.key === 'Enter'){
+        e.preventDefault();
+        var v = inp.value; inp.value = '';
+        if (v.trim()){ hist.push(v); hp = hist.length; }
+        var bs = chipsEl.querySelectorAll('button');
+        for (var i = 0; i < bs.length; i++) if (!done[i] && bs[i].textContent === v.trim()){ done[i] = true; break; }
+        markChips();
+        run(v);
+      } else if (e.key === 'ArrowUp'){ if (hp > 0){ hp--; inp.value = hist[hp]; e.preventDefault(); } }
+      else if (e.key === 'ArrowDown'){ if (hp < hist.length){ hp++; inp.value = hist[hp] || ''; e.preventDefault(); } }
+    });
+    term.addEventListener('click', function(){ if (!window.getSelection().toString()) inp.focus(); });
+    root.querySelector('.ib-reset').addEventListener('click', reset);
+    window.addEventListener('resize', function(){ requestAnimationFrame(arrows); });
+    if ('ResizeObserver' in window) new ResizeObserver(function(){ requestAnimationFrame(arrows); }).observe(vis);
+    reset();
+    root.ibRun = run;   // 確かめ用（ページからは使わない）
+  }
+  document.querySelectorAll('.iboard').forEach(function(el){ new Board(el); });
+})();
+</script>
+<!-- viewlog:start -->
+<style>/* ---- 学籍番号の入口（3科目共通。共通/live/viewgate.js といっしょに使う。2026-11-11）---- */
+html.vg-locked body > *:not(.vg-gate){filter:blur(7px);pointer-events:none;user-select:none;}
+html.vg-locked, html.vg-locked body{overflow:hidden;}
+.vg-gate{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(232,235,239,.72);}
+.vg-card{width:min(440px,100%);padding:26px 26px 20px;background:#fff;border:1px solid #d3d9e0;border-top:6px solid #1668B5;border-radius:12px;box-shadow:0 10px 30px rgba(31,41,51,.18);font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",YuGothic,"Meiryo",sans-serif;color:#1f2933;}
+.vg-t{font-size:20px;font-weight:800;margin-bottom:6px;}
+.vg-d{font-size:13.5px;line-height:1.7;margin:0 0 14px;color:#52606d;}
+.vg-in{display:block;width:100%;box-sizing:border-box;padding:11px 12px;font-size:20px;letter-spacing:.06em;border:2px solid #9aa5b1;border-radius:8px;font-family:"SFMono-Regular",Consolas,Menlo,monospace;}
+.vg-in:focus{outline:none;border-color:#1668B5;}
+.vg-go{margin-top:12px;width:100%;padding:11px;font-size:16px;font-weight:800;color:#fff;background:#1668B5;border:0;border-radius:8px;cursor:pointer;}
+.vg-go:disabled{opacity:.6;}
+.vg-msg{min-height:1.4em;margin:10px 0 0;font-size:13.5px;font-weight:700;color:#C62828;}
+.vg-note{margin:8px 0 0;font-size:11.5px;line-height:1.6;color:#7b8794;}
+.vg-badge{position:fixed;left:10px;bottom:10px;z-index:75;padding:4px 8px;font-size:11.5px;color:#52606d;background:rgba(255,255,255,.92);border:1px solid #d3d9e0;border-radius:6px;font-family:"Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",sans-serif;}
+.vg-badge button{margin-left:4px;font-size:11px;padding:1px 6px;border:1px solid #9aa5b1;background:#fff;border-radius:4px;cursor:pointer;}
+@media print{.vg-gate,.vg-badge{display:none!important;}html.vg-locked body > *{filter:none!important;}}
+/* ヘッダの左に、入れた学籍番号をいつも出す。ページの上の「自分の学籍番号」の欄は隠す（2026-11-14、小板） */
+.vg-sid{display:block;font-style:normal;font-size:11.5px;font-weight:700;color:#52606d;white-space:nowrap;line-height:1.3;letter-spacing:0;}
+.vg-sid b{font-family:"SFMono-Regular",Consolas,Menlo,monospace;font-size:12.5px;font-weight:800;color:#1f2933;letter-spacing:.04em;}
+.vg-hide{display:none!important;}
+.me.vg-me{border:0;padding:0;background:none;}
+.me.vg-me .ok{display:none;}
+.me.vg-me .msg.bad{display:inline;margin-left:0;}
+.me.vg-me .mer:empty{display:none;}
+@media print{.vg-sid{display:none!important;}}
+</style>
+<script>window.VIEWLOG = {"url": "https://script.google.com/macros/s/AKfycbwDugtsYOtdKCJQwJ9KpZZKmOQKCDgSzKESiyQ4wHjwEfk3x0e3iHWS0mTARFZb5ueO/exec", "course": "syspro", "page": "第7週目_授業資料_名前と中身は別物", "noPhone": true};</script>
+<script>// ---- 学籍番号の入口と、資料を見ていた時間の記録（3科目共通。2026-11-11、小板）-----------------
+// 原本は tkoita/Net の 共通/live/viewgate.js。Syspro・Exp へは 共通/tools/sync_viewlog.py で写す。
+// ページには 共通/tools/inject_viewlog.py が、この中身と viewgate.css と設定（window.VIEWLOG）を差し込む。
+//
+// ・学籍番号を入れるまで、資料の中身は見えない（入口の画面が上にかぶさる）。入れた番号はブラウザが覚える（科目ごと）
+// ・送り先（共通の記録シートの Apps Script）があれば、名簿にある番号かを確かめてから開く。
+//   つながらないときは、番号の形だけ確かめて開く（教室の外や、つながらない場所でも読めるように）
+// ・ページが画面に出ていて、5分以内に操作（スクロール・クリック・キー）があった時間だけを数え、
+//   1分たまるごとに送る。ページを隠す・閉じるときは、たまった分を送る
+// ・携帯（スマートフォン）では開かない科目がある（設定 noPhone。Net・Syspro。2026-11-12、小板）。
+//   入口に「パソコンで開いてください」と出し、番号の欄を出さない。タブレットとパソコンは開ける
+// ・ページに「学籍番号」の欄（Net・Syspro の .me input[name=sid]、Exp の input[data-k=sid]）があれば、同じ番号を入れておく
+// ・入れた学籍番号は、ヘッダの左（資料の名前と「← 前の回の資料」の下）にいつも出す。ページのいちばん上の
+//   「自分の学籍番号」の欄（.me）は隠す（番号は入口で入れる。名簿に無いときの文だけ出す）（2026-11-14、小板。3科目共通）
+// ★ このファイルに閉じタグの文字列を書かないこと（HTML に埋め込むと、そこで script が終わる）
+(function(){
+  var C = window.VIEWLOG || {};
+  var URL = C.url || '', COURSE = C.course || 'x', PAGE = C.page || document.title;
+  var KEY = 'viewlog-sid-' + COURSE;
+  function store(k, v){ try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch(e) { return ''; } }
+  function norm(x){
+    return String(x || '').replace(/[０-９Ａ-Ｚａ-ｚ]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); })
+      .toUpperCase().replace(/[^0-9A-Z]/g, '');
+  }
+  function okForm(s){ return /^\d{8,10}$/.test(s) || /^T\d{3}$/.test(s); }
+  function post(d, keep){
+    d.course = COURSE; d.page = PAGE;
+    return fetch(URL, {method:'POST', keepalive:!!keep, headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(d)})
+      .then(function(r){ return r.json(); });
+  }
+
+  // ---------------- 入口 ----------------
+  var sid = norm(store(KEY));
+  var gate = null;
+  function syncPageSid(){
+    document.querySelectorAll('.me input[name=sid], input[data-k=sid]').forEach(function(inp){
+      if (inp.value.trim()) return;
+      inp.value = sid;
+      try { inp.dispatchEvent(new Event('input', {bubbles:true})); } catch(e) {}
+    });
+  }
+  // ヘッダの左に、入れた学籍番号をいつも出す。「← 前の回の資料」のある形（.brandstack）ならその下、無ければ資料の名前（.brand）の中の最後
+  function headSid(){
+    var e = document.querySelector('.vg-sid');
+    if (!sid){ if (e) e.parentNode.removeChild(e); return; }
+    if (!e){
+      var host = document.querySelector('.topnav .brandstack') || document.querySelector('.topnav .brand');
+      if (!host) return;
+      e = document.createElement('i');
+      e.className = 'vg-sid';
+      e.appendChild(document.createTextNode('学籍番号 '));
+      e.appendChild(document.createElement('b'));
+      host.appendChild(e);
+    }
+    e.querySelector('b').textContent = sid;
+  }
+  // ページのいちばん上の「自分の学籍番号」の欄を隠す（欄そのものは残す。送る欄の仕組みがここから番号を読むため）
+  function hidePageSid(){
+    document.querySelectorAll('.me input[name=sid]').forEach(function(inp){
+      var me = inp.closest ? inp.closest('.me') : null;
+      if (!me) return;
+      me.classList.add('vg-me');
+      inp.classList.add('vg-hide');
+      var lab = inp.previousElementSibling;
+      if (lab && lab.tagName === 'LABEL') lab.classList.add('vg-hide');
+      var p = inp.parentNode;
+      for (var i = 0; i < p.children.length; i++){
+        var c = p.children[i];
+        if (c.tagName === 'P' && /hint/.test(c.className)) c.classList.add('vg-hide');
+      }
+    });
+  }
+  function open_(){
+    document.documentElement.classList.remove('vg-locked');
+    if (gate){ gate.parentNode.removeChild(gate); gate = null; }
+    syncPageSid();
+    hidePageSid();
+    headSid();
+    badge();
+  }
+  function lock(msg){
+    document.documentElement.classList.add('vg-locked');
+    gate = document.createElement('div');
+    gate.className = 'vg-gate';
+    gate.innerHTML =
+      '<form class="vg-card" autocomplete="off">' +
+      '<div class="vg-t">学籍番号を入れてください</div>' +
+      '<p class="vg-d">入れると、資料が開きます。入れるのは最初の1回だけです（このブラウザが覚えます）。</p>' +
+      '<input class="vg-in" inputmode="numeric" placeholder="1116240000" aria-label="学籍番号">' +
+      '<button type="button" class="vg-go">資料を開く</button>' +
+      '<p class="vg-msg"></p>' +
+      '<p class="vg-note">この資料を見ていた時間（画面に出ていて、5分以内に操作したとき）を、学籍番号といっしょに記録します。</p>' +
+      '</form>';
+    document.body.appendChild(gate);
+    var f = gate.querySelector('form'), inp = gate.querySelector('.vg-in'), m = gate.querySelector('.vg-msg'), b = gate.querySelector('.vg-go');
+    if (msg) m.textContent = msg;
+    setTimeout(function(){ try { inp.focus(); } catch(e) {} }, 50);
+    // フォームの送信に頼らない（プレビューなど、送信が止められている枠の中でも開けるように。2026-11-14）
+    f.addEventListener('submit', function(ev){ ev.preventDefault(); });
+    inp.addEventListener('keydown', function(ev){ if (ev.key === 'Enter'){ ev.preventDefault(); go(); } });
+    b.addEventListener('click', go);
+    function go(){
+      if (b.disabled) return;
+      var s = norm(inp.value);
+      if (!okForm(s)){ m.textContent = '学籍番号（数字だけ）を入れてください'; return; }
+      if (!URL){ sid = s; store(KEY, s); open_(); return; }
+      b.disabled = true; m.textContent = '確かめています…';
+      post({act:'join', sid:s}).then(function(r){
+        b.disabled = false;
+        if (r && r.ok){ sid = s; store(KEY, s); open_(); }
+        else m.textContent = (r && r.msg) || '受け付けられませんでした';
+      }).catch(function(){
+        // つながらないときは、形だけ確かめて開く（記録は、つながったときから）
+        b.disabled = false; sid = s; store(KEY, s); open_();
+      });
+    }
+  }
+  // 右下の小さな札（下4桁と「変える」）
+  function badge(){
+    var old = document.querySelector('.vg-badge');
+    if (old) old.parentNode.removeChild(old);
+    var e = document.createElement('div');
+    e.className = 'vg-badge';
+    e.innerHTML = '学籍番号 下4桁 <b>' + sid.slice(-4) + '</b> <button type="button">変える</button>';
+    e.querySelector('button').addEventListener('click', function(){
+      flush();
+      store(KEY, ''); sid = '';
+      document.querySelectorAll('.me input[name=sid], input[data-k=sid]').forEach(function(inp){
+        inp.value = ''; try { inp.dispatchEvent(new Event('input', {bubbles:true})); } catch(x) {}
+      });
+      e.parentNode.removeChild(e);
+      headSid();
+      lock();
+    });
+    document.body.appendChild(e);
+  }
+
+  // ---------------- 見ていた時間 ----------------
+  var SES = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  var acc = 0, lastTick = Date.now(), lastAct = Date.now();
+  ['scroll', 'mousemove', 'keydown', 'click', 'touchstart', 'wheel'].forEach(function(ev){
+    window.addEventListener(ev, function(){ lastAct = Date.now(); }, {passive:true});
+  });
+  function flush(){
+    var sec = Math.round(acc / 1000);
+    if (sec < 1 || !sid || !URL) { acc = 0; return; }
+    acc = 0;
+    try { post({act:'view', sid:sid, sec:sec, ses:SES}, true).catch(function(){}); } catch(e) {}
+  }
+  setInterval(function(){
+    var now = Date.now(), dt = now - lastTick;
+    lastTick = now;
+    if (sid && !gate && document.visibilityState === 'visible' && now - lastAct < 300000 && dt < 30000) acc += dt;
+    if (acc >= 60000) flush();
+  }, 5000);
+  document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'hidden') flush(); lastTick = Date.now(); });
+  window.addEventListener('pagehide', flush);
+
+  // 携帯かどうか。UA が携帯か、触って使う画面で短い辺が 600px より小さい（iPhone の「PC 版サイト」も含める）
+  function isPhone(){
+    var ua = navigator.userAgent || '';
+    if (navigator.userAgentData && navigator.userAgentData.mobile) return true;
+    if (/iPhone|iPod|Android.+Mobile|Windows Phone|Mobile.+Firefox|BlackBerry|Opera Mini/i.test(ua)) return true;
+    var w = Math.min(screen.width || 0, screen.height || 0);
+    return (navigator.maxTouchPoints || 0) > 0 && w > 0 && w < 600;
+  }
+  function lockPhone(){
+    document.documentElement.classList.add('vg-locked');
+    gate = document.createElement('div');
+    gate.className = 'vg-gate';
+    gate.innerHTML =
+      '<div class="vg-card">' +
+      '<div class="vg-t">パソコンで開いてください</div>' +
+      '<p class="vg-d">この資料は、携帯（スマートフォン）では開けません。教室のパソコンか、自分のパソコンで開いてください。</p>' +
+      '</div>';
+    document.body.appendChild(gate);
+  }
+  function start(){
+    if (C.noPhone && isPhone()) { lockPhone(); return; }
+    if (okForm(sid)) open_(); else { sid = ''; lock(); }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+</script>
+<!-- viewlog:end -->
+</body>
+</html>
