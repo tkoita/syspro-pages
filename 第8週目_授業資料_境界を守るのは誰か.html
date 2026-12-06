@@ -515,7 +515,7 @@ ol.copsteps{margin:6px 0 8px;padding-left:1.4em;font-size:13.5px;line-height:1.8
     <div class="mer" data-show="joined"></div>
   </div>
   <div class="axis" style="margin-top:12px;"><b>授業の始めに、仮想Linuxを起動してログインしておいてください</b>（講義中は手を動かしません。作業は 9:20 に先生と一緒に始めます）。今日のテストは、<b>あなたの学籍番号から作ります</b>（隣の人とは、値が少し違います）。学籍番号が入っていることを確かめてから、準備に進んでください。</div>
-  <div class="axis" style="margin-top:8px;"><b>手順が終わったら、その下の「できた」を押してください。止まったら、右下の「止まったら押す」を使います。</b></div>
+  <div class="axis" style="margin-top:8px;"><b>手順が終わったら、その下の「できた」を押してください。止まったら、手を挙げてください。</b></div>
 </section>
 
 <!-- ============================ INTRO ============================ -->
@@ -594,7 +594,7 @@ ol.copsteps{margin:6px 0 8px;padding-left:1.4em;font-size:13.5px;line-height:1.8
   <div class="outlabel">最後の <code>ls</code> は、こう出れば正解</div>
   <pre class="out">echo2.c  login.c  orig  peek.c  role.c  shop.c  t1.sh  t2.sh  t3.sh  t4.sh  t5.sh</pre>
   <p class="note"><code>orig</code> は、<b>直す前の5本をとっておくフォルダ</b>です（Copilot と比べるときに使います）。<b>準備1 をもう一度貼ると、直したプログラムも元に戻ります。</b>直し始めたあとは、貼り直す前に先生を呼んでください。</p>
-  <div class="stepcheck" data-step="s1"><span class="sl">準備1 自分用のセットを作った</span><button type="button" class="sdone">できた</button><span class="scount" data-show="step-s1">できた <b>0</b>人</span><span class="shint">止まったら右下の「止まったら押す」</span><span class="selapsed" data-first="s1">最初の1人が押してから <b>--分--秒</b>（まだ誰も押していません）</span><span class="msg"></span></div>
+  <div class="stepcheck" data-step="s1"><span class="sl">準備1 自分用のセットを作った</span><button type="button" class="sdone">できた</button><span class="scount" data-show="step-s1">できた <b>0</b>人</span><span class="shint">止まったら手を挙げる</span><span class="selapsed" data-first="s1">最初の1人が押してから <b>--分--秒</b>（まだ誰も押していません）</span><span class="msg"></span></div>
 
   <h2>準備2 5本をコンパイルする</h2>
   <pre class="code" data-file="ターミナル" data-kind="term">gcc -Wall -o login login.c
@@ -610,7 +610,7 @@ ls</pre>
   <div class="outlabel">こう出れば正解（<code>ls</code> に、拡張子の無い5つが増える）</div>
   <pre class="out">echo2  echo2.c  login  login.c  orig  peek  peek.c  role  role.c  shop  shop.c  t1.sh  t2.sh  t3.sh  t4.sh  t5.sh</pre>
   <p class="note"><code>warning:</code> を含む行が出ることがあります（<code>gcc</code> の版によって違います）。<b>警告が出ても、今日はそのまま進みます。</b>警告そのものが、今日の手がかりです。<code>error:</code> を含む行が出たときだけ止まります（「困ったとき」）。</p>
-  <div class="stepcheck" data-step="s2"><span class="sl">準備2 5本をコンパイルした</span><button type="button" class="sdone">できた</button><span class="scount" data-show="step-s2">できた <b>0</b>人</span><span class="shint">止まったら右下の「止まったら押す」</span><span class="selapsed" data-first="s2">最初の1人が押してから <b>--分--秒</b>（まだ誰も押していません）</span><span class="msg"></span></div>
+  <div class="stepcheck" data-step="s2"><span class="sl">準備2 5本をコンパイルした</span><button type="button" class="sdone">できた</button><span class="scount" data-show="step-s2">できた <b>0</b>人</span><span class="shint">止まったら手を挙げる</span><span class="selapsed" data-first="s2">最初の1人が押してから <b>--分--秒</b>（まだ誰も押していません）</span><span class="msg"></span></div>
   <div class="foot">準備 ／ 第8週目</div>
 </section>
 
@@ -1369,8 +1369,8 @@ gcc -Wall -o role role.c                        # 結果を貼ってから、自
 <section class="sheet k5" id="board">
   <div class="eyebrow">みんなの進み具合 <span class="badge alt">授業中</span></div>
   <h1>みんなの進み具合</h1>
-  <p class="lead">手順が1つ終わるたびに、その手順の下の「できた」を押してください。止まったら、右下の「止まったら押す」で先生に知らせます。テストの判定が通ったことも、自動でここに数えられます。出るのは人数だけで、誰が押したかは出ません。</p>
-  <div class="live"><h4>手順ごとの「できた」の人数</h4><div class="lstat" data-show="time"></div><div data-show="steps"></div><div data-show="stuck"></div></div>
+  <p class="lead">手順が1つ終わるたびに、その手順の下の「できた」を押してください。止まったら、手を挙げてください。テストの判定が通ったことも、自動でここに数えられます。出るのは人数だけで、誰が押したかは出ません。</p>
+  <div class="live"><h4>手順ごとの「できた」の人数</h4><div class="lstat" data-show="time"></div><div data-show="steps"></div></div>
   <h2>どこまで来たか</h2>
   <div class="live"><div data-show="progress"></div></div>
   <h2>課題ごとの「壊せた」「直せた」</h2>
@@ -1382,24 +1382,6 @@ gcc -Wall -o role role.c                        # 結果を貼ってから、自
   <div class="foot">みんなの進み具合 ／ 第8週目</div>
 </section>
 
-<div class="help">
-  <div class="panel">
-    <b>どこで止まっていますか</b>
-    <select>
-      <option value="">選んでください</option>
-      <option value="prep">準備（セットを作る・cd）</option>
-      <option value="gcc">コンパイル（gcc）</option>
-      <option value="test">テストを回す（bash t1.sh）</option>
-      <option value="paste">結果を貼る・判定</option>
-      <option value="fix">直し方</option>
-      <option value="other">そのほか</option>
-    </select>
-    <button type="button" class="s">止まっている</button><button type="button" class="r">直った</button>
-    <span class="msg"></span>
-    <span class="shint">状態が変わったら、そのたびに押し直してください</span>
-  </div>
-  <button type="button" class="open">止まったら押す</button>
-</div>
 
 <script>
 (function(){
@@ -1576,7 +1558,7 @@ window.LIVE_URL = "https://script.google.com/macros/s/AKfycbwYuxziW4WrF3wOgWP8Yr
     box.querySelector('.sdone').addEventListener('click', function(){
       post({act:'step', step:id}, msg, this, function(){
         store(stepKey(id), '1'); markSteps(); stuckOn(false);
-        say(msg, '届きました。止まったら、右下の「止まったら押す」で先生に知らせてください', true);
+        say(msg, '届きました', true);
       });
     });
     var stb = box.querySelector('.sstuck');
