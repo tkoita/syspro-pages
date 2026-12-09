@@ -510,7 +510,7 @@ ol.copsteps{margin:6px 0 8px;padding-left:1.4em;font-size:13.5px;line-height:1.8
   <h2>★ 今日の90分で、必ずやること（3つ）</h2>
   <ol>
     <li><b>課題1 を先生と一緒に</b>：大きな個数を入れると「お金が増える」Java のプログラムを、テストで確かめて直す。最後に、Copilot の直し方を前の画面で一緒に確かめる</li>
-    <li><b>自分の組の課題を、自分で</b>：組A は課題2→課題4、組B は課題3→課題5（1つ目だけで合格。2つ目は進めたら）</li>
+    <li><b>自分の組の課題を、自分で</b>：組A（下1桁が偶数） は課題2→課題4、組B（下1桁が奇数） は課題3→課題5（1つ目だけで合格。2つ目は進めたら）</li>
     <li><b>課題ごとに、プログラムとテスト結果と「なぜ起きたか」の1文を、この資料から送る</b>（これが今日の提出です。最後に確認3問と1分のアンケートも）</li>
   </ol>
   <div class="me">
@@ -520,7 +520,7 @@ ol.copsteps{margin:6px 0 8px;padding-left:1.4em;font-size:13.5px;line-height:1.8
     </div>
     <div class="mer" data-show="joined"></div>
   </div>
-  <p class="mygroup" data-tpl>あなたは <b>組{{GROUP}}</b>：課題1 のあと、まず <b>{{FIRST}}</b>、次に {{SECOND}}（学籍番号の末尾が偶数なら組A、奇数なら組B）</p>
+  <p class="mygroup" data-tpl>あなたは <b>組{{GROUP}}（下1桁が{{PARITY}}）</b>：課題1 のあと、まず <b>{{FIRST}}</b>、次に {{SECOND}}（学籍番号の下1桁が偶数なら組A、奇数なら組B）</p>
   <div class="axis" style="margin-top:12px;"><b>教室に来たら、講義を待たずに「準備」をしてください</b>（仮想Linux を起動 → この資料に学籍番号 → 準備の「コピー」を貼る。3分で終わります）。講義は 9:05 に始めます。</div>
   <div class="axis" style="margin-top:8px;"><b>手順が終わったら、その下の「できた」を押してください。止まったら、手を挙げてください。</b></div>
 </section>
@@ -541,7 +541,7 @@ ol.copsteps{margin:6px 0 8px;padding-left:1.4em;font-size:13.5px;line-height:1.8
   <h2>1つの課題の進め方</h2>
   <div class="figure fg" id="fig-flow"><svg viewBox="0 0 720 106" role="img" aria-label="課題の進め方：読んで予想、テストを回す、貼って判定、直す、もう一度判定、1文で送る"><rect x="8" y="8" width="110" height="88" rx="12" fill="#E6F1FB" stroke="#B6D6EF" stroke-width="1.6"/><circle cx="28" cy="30" r="12" fill="#0E4A82"/><text x="28.0" y="34.5" font-size="13" font-weight="800" fill="#fff" text-anchor="middle">1</text><text x="63.0" y="60.0" font-size="13" font-weight="800" fill="#0E4A82" text-anchor="middle">読んで予想</text><text x="63.0" y="81.0" font-size="10.5" font-weight="700" fill="#52606d" text-anchor="middle">① の行を読む</text><path d="M120,46 l6,7 l-6,7" fill="none" stroke="#94a3b8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="128" y="8" width="110" height="88" rx="12" fill="#FDF0D4" stroke="#EFD193" stroke-width="1.6"/><circle cx="148" cy="30" r="12" fill="#8A6200"/><text x="148.0" y="34.5" font-size="13" font-weight="800" fill="#fff" text-anchor="middle">2</text><text x="183.0" y="60.0" font-size="13" font-weight="800" fill="#8A6200" text-anchor="middle">テストを回す</text><text x="183.0" y="81.0" font-size="10.5" font-weight="700" fill="#52606d" text-anchor="middle" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre">bash t1.sh など</text><path d="M240,46 l6,7 l-6,7" fill="none" stroke="#94a3b8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="248" y="8" width="110" height="88" rx="12" fill="#FDF0D4" stroke="#EFD193" stroke-width="1.6"/><circle cx="268" cy="30" r="12" fill="#8A6200"/><text x="268.0" y="34.5" font-size="13" font-weight="800" fill="#fff" text-anchor="middle">3</text><text x="303.0" y="60.0" font-size="13" font-weight="800" fill="#8A6200" text-anchor="middle">貼って判定</text><text x="303.0" y="81.0" font-size="10.5" font-weight="700" fill="#52606d" text-anchor="middle">解説が開く</text><path d="M360,46 l6,7 l-6,7" fill="none" stroke="#94a3b8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="368" y="8" width="110" height="88" rx="12" fill="#E3F5F2" stroke="#A8DCD4" stroke-width="1.6"/><circle cx="388" cy="30" r="12" fill="#0A4A42"/><text x="388.0" y="34.5" font-size="13" font-weight="800" fill="#fff" text-anchor="middle">4</text><text x="423.0" y="60.0" font-size="13" font-weight="800" fill="#0A4A42" text-anchor="middle">直す</text><text x="423.0" y="81.0" font-size="10.5" font-weight="700" fill="#52606d" text-anchor="middle">ヒントは3段</text><path d="M480,46 l6,7 l-6,7" fill="none" stroke="#94a3b8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="488" y="8" width="110" height="88" rx="12" fill="#E3F5F2" stroke="#A8DCD4" stroke-width="1.6"/><circle cx="508" cy="30" r="12" fill="#0A4A42"/><text x="508.0" y="34.5" font-size="13" font-weight="800" fill="#fff" text-anchor="middle">5</text><text x="543.0" y="60.0" font-size="13" font-weight="800" fill="#0A4A42" text-anchor="middle">もう一度判定</text><text x="543.0" y="81.0" font-size="10.5" font-weight="700" fill="#52606d" text-anchor="middle">同じテストで</text><path d="M600,46 l6,7 l-6,7" fill="none" stroke="#94a3b8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="608" y="8" width="110" height="88" rx="12" fill="#E6F1FB" stroke="#B6D6EF" stroke-width="1.6"/><circle cx="628" cy="30" r="12" fill="#0E4A82"/><text x="628.0" y="34.5" font-size="13" font-weight="800" fill="#fff" text-anchor="middle">6</text><text x="663.0" y="60.0" font-size="13" font-weight="800" fill="#0E4A82" text-anchor="middle">1文で送る</text><text x="663.0" y="81.0" font-size="10.5" font-weight="700" fill="#52606d" text-anchor="middle">プログラムも</text></svg><p class="cap"><b>どの課題も、同じ6つで進みます。</b>テストは <code>java</code> でコンパイルから始めるので、コンパイルを打ち直す必要はありません。<b>直せなくても 6 は送れます</b>（「なぜ起きたか」の1文は必ず）。</p></div>
   <h2>課題2〜5 は、組ごとに</h2>
-  <div class="figure fg" id="fig-groups"><svg viewBox="0 0 720 160" role="img" aria-label="組A は課題2→課題4、組B は課題3→課題5"><rect x="8" y="10" width="704" height="64" rx="12" fill="#fff" stroke="#cbd5e1" stroke-width="1.6"/><rect x="20" y="20" width="92" height="44" rx="8" fill="#E6F1FB" stroke="#B6D6EF" stroke-width="1.6"/><text x="66.0" y="37.4" font-size="15" font-weight="800" fill="#0E4A82" text-anchor="middle">組A</text><text x="66.0" y="57.4" font-size="13.5" font-weight="700" fill="#52606d" text-anchor="middle">偶数</text><text x="124.0" y="34.0" font-size="11.5" font-weight="700" fill="#52606d" text-anchor="start">学籍番号の末尾が 偶数</text><rect x="124" y="40" width="236" height="28" rx="8" fill="#E6F1FB" stroke="#B6D6EF" stroke-width="1.6"/><text x="242.0" y="58.5" font-size="12.5" font-weight="800" fill="#0E4A82" text-anchor="middle">まず 課題2 フォルダの外に書く</text><path d="M368,47 l6,7 l-6,7" fill="none" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/><rect x="384" y="40" width="236" height="28" rx="8" fill="#fff" stroke="#cbd5e1" stroke-width="1.6"/><text x="502.0" y="58.5" font-size="12.5" font-weight="800" fill="#52606d" text-anchor="middle">次に 課題4 コードが当たる</text><text x="632.0" y="59.0" font-size="11.5" font-weight="700" fill="#52606d" text-anchor="start">余れば他の組</text><rect x="8" y="84" width="704" height="64" rx="12" fill="#fff" stroke="#cbd5e1" stroke-width="1.6"/><rect x="20" y="94" width="92" height="44" rx="8" fill="#FDF0D4" stroke="#E8A317" stroke-width="1.6"/><text x="66.0" y="111.4" font-size="15" font-weight="800" fill="#8A6200" text-anchor="middle">組B</text><text x="66.0" y="131.4" font-size="13.5" font-weight="700" fill="#52606d" text-anchor="middle">奇数</text><text x="124.0" y="108.0" font-size="11.5" font-weight="700" fill="#52606d" text-anchor="start">学籍番号の末尾が 奇数</text><rect x="124" y="114" width="236" height="28" rx="8" fill="#FDF0D4" stroke="#E8A317" stroke-width="1.6"/><text x="242.0" y="132.5" font-size="12.5" font-weight="800" fill="#8A6200" text-anchor="middle">まず 課題3 秘密がログに出る</text><path d="M368,121 l6,7 l-6,7" fill="none" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/><rect x="384" y="114" width="236" height="28" rx="8" fill="#fff" stroke="#cbd5e1" stroke-width="1.6"/><text x="502.0" y="132.5" font-size="12.5" font-weight="800" fill="#52606d" text-anchor="middle">次に 課題5 読むだけで消える</text><text x="632.0" y="133.0" font-size="11.5" font-weight="700" fill="#52606d" text-anchor="start">余れば他の組</text></svg><p class="cap"><b>課題2〜5 は、組ごとに分けます</b>（全員が番号順に進むと、後ろの課題に誰も届かないため）。締めで、<b>もう1つの組の結果</b>を前の画面で見ます。</p></div>
+  <div class="figure fg" id="fig-groups"><svg viewBox="0 0 720 160" role="img" aria-label="組A（下1桁が偶数）は課題2→課題4、組B（下1桁が奇数）は課題3→課題5"><rect x="8" y="10" width="704" height="64" rx="12" fill="#fff" stroke="#cbd5e1" stroke-width="1.6"/><rect x="20" y="20" width="92" height="44" rx="8" fill="#E6F1FB" stroke="#B6D6EF" stroke-width="1.6"/><text x="66.0" y="37.4" font-size="15" font-weight="800" fill="#0E4A82" text-anchor="middle">組A</text><text x="66.0" y="57.4" font-size="13.5" font-weight="700" fill="#52606d" text-anchor="middle">偶数</text><text x="124.0" y="34.0" font-size="11.5" font-weight="700" fill="#52606d" text-anchor="start">学籍番号の末尾が 偶数</text><rect x="124" y="40" width="236" height="28" rx="8" fill="#E6F1FB" stroke="#B6D6EF" stroke-width="1.6"/><text x="242.0" y="58.5" font-size="12.5" font-weight="800" fill="#0E4A82" text-anchor="middle">まず 課題2 フォルダの外に書く</text><path d="M368,47 l6,7 l-6,7" fill="none" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/><rect x="384" y="40" width="236" height="28" rx="8" fill="#fff" stroke="#cbd5e1" stroke-width="1.6"/><text x="502.0" y="58.5" font-size="12.5" font-weight="800" fill="#52606d" text-anchor="middle">次に 課題4 コードが当たる</text><text x="632.0" y="59.0" font-size="11.5" font-weight="700" fill="#52606d" text-anchor="start">余れば他の組</text><rect x="8" y="84" width="704" height="64" rx="12" fill="#fff" stroke="#cbd5e1" stroke-width="1.6"/><rect x="20" y="94" width="92" height="44" rx="8" fill="#FDF0D4" stroke="#E8A317" stroke-width="1.6"/><text x="66.0" y="111.4" font-size="15" font-weight="800" fill="#8A6200" text-anchor="middle">組B</text><text x="66.0" y="131.4" font-size="13.5" font-weight="700" fill="#52606d" text-anchor="middle">奇数</text><text x="124.0" y="108.0" font-size="11.5" font-weight="700" fill="#52606d" text-anchor="start">学籍番号の末尾が 奇数</text><rect x="124" y="114" width="236" height="28" rx="8" fill="#FDF0D4" stroke="#E8A317" stroke-width="1.6"/><text x="242.0" y="132.5" font-size="12.5" font-weight="800" fill="#8A6200" text-anchor="middle">まず 課題3 秘密がログに出る</text><path d="M368,121 l6,7 l-6,7" fill="none" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/><rect x="384" y="114" width="236" height="28" rx="8" fill="#fff" stroke="#cbd5e1" stroke-width="1.6"/><text x="502.0" y="132.5" font-size="12.5" font-weight="800" fill="#52606d" text-anchor="middle">次に 課題5 読むだけで消える</text><text x="632.0" y="133.0" font-size="11.5" font-weight="700" fill="#52606d" text-anchor="start">余れば他の組</text></svg><p class="cap"><b>課題2〜5 は、組ごとに分けます</b>（全員が番号順に進むと、後ろの課題に誰も届かないため）。締めで、<b>もう1つの組の結果</b>を前の画面で見ます。</p></div>
   <p class="note" style="margin-top:10px;">右上の時計の下の横棒は、<b>いま見ている節の残り時間</b>です（5分前に黄色、過ぎると赤）。</p>
   <div class="foot">システムプログラミング ／ 第9週目 授業資料（特別回）</div>
 </section>
@@ -770,9 +770,9 @@ try {
 
 <!-- ============================ 課題2 ============================ -->
 <section class="sheet k2" id="k2" data-start="9:55" data-end="10:18" data-label="課題2〜5" data-group="A">
-  <div class="eyebrow"><span class="no">2</span>PATH<span class="badge">9:55〜10:18（組A の1つ目）</span></div>
-  <h1>課題2　ファイル名で、フォルダの外に書く<span class="grp a">組A</span></h1>
-  <div class="timerule"><b>ここから 10:18 までは、自分の組の課題を自分で。</b>組A は課題2→課題4、組B は課題3→課題5。どれも課題1 と同じ6つで進みます。<b>1つ目を直して送れば合格</b>、2つ目は進めたら。<b>10:18 に手を止めて、締めに進みます。</b></div>
+  <div class="eyebrow"><span class="no">2</span>PATH<span class="badge">9:55〜10:18（組A・下1桁が偶数の1つ目）</span></div>
+  <h1>課題2　ファイル名で、フォルダの外に書く<span class="grp a">組A（下1桁が偶数）</span></h1>
+  <div class="timerule"><b>ここから 10:18 までは、自分の組の課題を自分で。</b>組A（下1桁が偶数） は課題2→課題4、組B（下1桁が奇数） は課題3→課題5。どれも課題1 と同じ6つで進みます。<b>1つ目を直して送れば合格</b>、2つ目は進めたら。<b>10:18 に手を止めて、締めに進みます。</b></div>
   <div class="kstate" data-k="2"><span class="broke">壊れ方を確かめた</span><span class="fixed">直した</span></div>
   <pre class="code" data-file="Save.java" data-bundle data-tpl>// Save.java ---- ファイル名と中身を聞いて、box フォルダの中にメモを保存する
 import java.nio.file.*;
@@ -873,9 +873,9 @@ if (!p.startsWith(□)) {                    // box の中でなければ
 
 <!-- ============================ 課題3 ============================ -->
 <section class="sheet k3" id="k3" data-start="9:55" data-end="10:18" data-label="課題2〜5" data-group="B">
-  <div class="eyebrow"><span class="no">3</span>LOOKUP<span class="badge">9:55〜10:18（組B の1つ目）</span></div>
-  <h1>課題3　名前を書くと、秘密がログに出る<span class="grp b">組B</span></h1>
-  <div class="timerule"><b>ここから 10:18 までは、自分の組の課題を自分で。</b>組A は課題2→課題4、組B は課題3→課題5。<b>1つ目を直して送れば合格</b>、2つ目は進めたら。<b>10:18 に手を止めて、締めに進みます。</b></div>
+  <div class="eyebrow"><span class="no">3</span>LOOKUP<span class="badge">9:55〜10:18（組B・下1桁が奇数の1つ目）</span></div>
+  <h1>課題3　名前を書くと、秘密がログに出る<span class="grp b">組B（下1桁が奇数）</span></h1>
+  <div class="timerule"><b>ここから 10:18 までは、自分の組の課題を自分で。</b>組A（下1桁が偶数） は課題2→課題4、組B（下1桁が奇数） は課題3→課題5。<b>1つ目を直して送れば合格</b>、2つ目は進めたら。<b>10:18 に手を止めて、締めに進みます。</b></div>
   <div class="kstate" data-k="3"><span class="broke">壊れ方を確かめた</span><span class="fixed">直した</span></div>
   <pre class="code" data-file="Log.java" data-bundle data-tpl>// Log.java ---- 名前を聞いて、ログに記録する
 import java.util.Scanner;
@@ -982,8 +982,8 @@ ${env:${env:NO}DB_PASS}
 
 <!-- ============================ 課題4 ============================ -->
 <section class="sheet k4" id="k4" data-start="9:55" data-end="10:18" data-label="課題2〜5" data-group="A">
-  <div class="eyebrow"><span class="no">4</span>RANDOM<span class="badge">9:55〜10:18（組A の2つ目）</span></div>
-  <h1>課題4　確認コードが当てられる<span class="grp a">組A</span></h1>
+  <div class="eyebrow"><span class="no">4</span>RANDOM<span class="badge">9:55〜10:18（組A・下1桁が偶数の2つ目）</span></div>
+  <h1>課題4　確認コードが当てられる<span class="grp a">組A（下1桁が偶数）</span></h1>
   <div class="kstate" data-k="4"><span class="broke">壊れ方を確かめた</span><span class="fixed">直した</span></div>
   <pre class="code" data-file="Token.java" data-bundle data-tpl>// Token.java ---- パスワードを忘れた人に、6けたの確認コードをメールで送る
 import java.io.PrintWriter;
@@ -1081,8 +1081,8 @@ echo "== おわり"</pre>
 
 <!-- ============================ 課題5 ============================ -->
 <section class="sheet k5" id="k5" data-start="9:55" data-end="10:18" data-label="課題2〜5" data-group="B">
-  <div class="eyebrow"><span class="no">5</span>DESERIALIZE<span class="badge">9:55〜10:18（組B の2つ目）</span></div>
-  <h1>課題5　読み込んだだけで、ファイルが消える<span class="grp b">組B</span></h1>
+  <div class="eyebrow"><span class="no">5</span>DESERIALIZE<span class="badge">9:55〜10:18（組B・下1桁が奇数の2つ目）</span></div>
+  <h1>課題5　読み込んだだけで、ファイルが消える<span class="grp b">組B（下1桁が奇数）</span></h1>
   <div class="kstate" data-k="5"><span class="broke">壊れ方を確かめた</span><span class="fixed">直した</span></div>
   <h2>まず言葉から：シリアライズとデシリアライズ</h2>
   <p>プログラムの中のデータ（オブジェクト）は、<b>動いている間だけメモリの中にあります</b>。終われば消えます。とっておく・ほかのプログラムへ送るには、<b>ファイルやネットに流せる「一列のバイト」に並べ直す</b>必要があります。</p>
@@ -1226,7 +1226,7 @@ echo "== おわり"</pre>
   <p class="lead"><b>振り返りの1文は、課題ごとにもう送ってあります。</b>締めでは、先生の合図で上から順に進めます。</p>
   <ol class="wrap4">
     <li><b>3分</b>　下の「確認3問」に答えて送る</li>
-    <li><b>4分</b>　前の画面で見る：<b>正解の少なかった1問</b>の説明 → <b>もう1つの組</b>の課題で何が起きたか（組A は課題3・5、組B は課題2・4）→ <b>Copilot に聞いた人</b>の、最初の答えで通った割合</li>
+    <li><b>4分</b>　前の画面で見る：<b>正解の少なかった1問</b>の説明 → <b>もう1つの組</b>の課題で何が起きたか（組A・下1桁が偶数は課題3・5、組B・下1桁が奇数は課題2・4）→ <b>Copilot に聞いた人</b>の、最初の答えで通った割合</li>
     <li><b>2分</b>　授業アンケート（4つ）を送る</li>
     <li><b>1分</b>　今日の1文を、全員で読む</li>
   </ol>
@@ -1690,6 +1690,7 @@ window.LIVE_URL = "";
     p.POINT = 50 + h('f') % 50;                                     // 得点（課題5）
     var last = /\d$/.test(s) ? +s.slice(-1) : 0;
     p.GROUP = sid ? (last % 2 === 0 ? 'A' : 'B') : '?';            // 末尾が偶数＝組A（課題2→4）、奇数＝組B（課題3→5）
+    p.PARITY = p.GROUP === 'B' ? '奇数' : p.GROUP === 'A' ? '偶数' : '?';
     p.FIRST = p.GROUP === 'B' ? '課題3' : '課題2';
     p.SECOND = p.GROUP === 'B' ? '課題5' : '課題4';
     p.SID = sid || '0000000000';
@@ -1873,7 +1874,7 @@ window.LIVE_URL = "";
 </script>
 <!-- sitefooter:start -->
 <style>.nislab-foot-sp{height:44px}footer.nislab-foot{position:fixed;left:0;right:0;bottom:0;z-index:70;box-sizing:border-box;margin:0;padding:0 16px;max-width:none;background:rgba(220,226,233,.95);backdrop-filter:saturate(150%) blur(10px);-webkit-backdrop-filter:saturate(150%) blur(10px);border-top:1px solid #c2cbd6;font:700 12.5px/1 system-ui,-apple-system,'Segoe UI','Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic UI',Meiryo,sans-serif;color:#52606d}footer.nislab-foot .nf-in{height:34px;display:flex;align-items:center;justify-content:center;gap:0;white-space:nowrap;overflow:hidden}footer.nislab-foot a{color:#1f5fa8;text-decoration:none}footer.nislab-foot a:hover{text-decoration:underline}footer.nislab-foot .sep{margin:0 .8em;color:#9aa5b1;font-weight:400}footer.nislab-foot .nf-upd{font-weight:400;color:#52606d}footer.nislab-foot .nf-upd b{font-weight:700;font-variant-numeric:tabular-nums}@media (max-width:560px){footer.nislab-foot .nf-mail{display:none}footer.nislab-foot .sep2{display:none}footer.nislab-foot{font-size:11px;padding:0 8px}footer.nislab-foot .sep{margin:0 .5em}}@media print{footer.nislab-foot{position:static;background:none;border-top:1px solid #ccc}.nislab-foot-sp{display:none}}</style>
-<div class="nislab-foot-sp" aria-hidden="true"></div><footer class="nislab-foot"><div class="nf-in"><a href="https://nisk.doshisha.ac.jp/" target="_blank" rel="noopener">NISLab (Koita &amp; Kohiga)</a><span class="sep">＋</span><a href="https://zenn.dev/p/nislab" target="_blank" rel="noopener">Zenn</a><span class="sep sep2">｜</span><span class="nf-mail">Koita (<a href="mailto:tkoita@mail.doshisha.ac.jp">tkoita@mail.doshisha.ac.jp</a>)</span><span class="sep">｜</span><span class="nf-upd" title="このページを最後に直した日時">最終更新 <b>2026-12-10 05:01</b></span></div></footer>
+<div class="nislab-foot-sp" aria-hidden="true"></div><footer class="nislab-foot"><div class="nf-in"><a href="https://nisk.doshisha.ac.jp/" target="_blank" rel="noopener">NISLab (Koita &amp; Kohiga)</a><span class="sep">＋</span><a href="https://zenn.dev/p/nislab" target="_blank" rel="noopener">Zenn</a><span class="sep sep2">｜</span><span class="nf-mail">Koita (<a href="mailto:tkoita@mail.doshisha.ac.jp">tkoita@mail.doshisha.ac.jp</a>)</span><span class="sep">｜</span><span class="nf-upd" title="このページを最後に直した日時">最終更新 <b>2026-12-10 05:20</b></span></div></footer>
 <script>(function(){
 var f=document.querySelector('footer.nislab-foot');if(!f)return;
 try{var t=document.querySelector('.topnav,header');if(t){var c=getComputedStyle(t);
