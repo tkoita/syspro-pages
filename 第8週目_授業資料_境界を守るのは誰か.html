@@ -2088,311 +2088,6 @@ setTimeout(req,1500);
 })();
 </script>
 <!-- bgphoto:end -->
-<!-- viewlog:start -->
-<style>/* ---- 学籍番号の入口（3科目共通。共通/live/viewgate.js といっしょに使う。2026-11-11）---- */
-html.vg-locked body > *:not(.vg-gate){filter:blur(7px);pointer-events:none;user-select:none;}
-html.vg-locked, html.vg-locked body{overflow:hidden;}
-.vg-gate{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(232,235,239,.72);}
-.vg-card{width:min(440px,100%);padding:26px 26px 20px;background:#fff;border:1px solid #d3d9e0;border-top:6px solid #1668B5;border-radius:12px;box-shadow:0 10px 30px rgba(31,41,51,.18);font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",YuGothic,"Meiryo",sans-serif;color:#1f2933;}
-.vg-t{font-size:20px;font-weight:800;margin-bottom:6px;}
-.vg-d{font-size:13.5px;line-height:1.7;margin:0 0 14px;color:#52606d;}
-.vg-in{display:block;width:100%;box-sizing:border-box;padding:11px 12px;font-size:20px;letter-spacing:.06em;border:2px solid #9aa5b1;border-radius:8px;font-family:"SFMono-Regular",Consolas,Menlo,monospace;}
-.vg-in:focus{outline:none;border-color:#1668B5;}
-.vg-go{margin-top:12px;width:100%;padding:11px;font-size:16px;font-weight:800;color:#fff;background:#1668B5;border:0;border-radius:8px;cursor:pointer;}
-.vg-go:disabled{opacity:.6;}
-/* このPCの IP アドレス（JM教室のシール）の欄（2026-12-09、小板） */
-.vg-l{display:block;margin:10px 0 4px;font-size:13px;font-weight:800;color:#1f2933;}
-.vg-l span{font-weight:600;color:#52606d;font-size:12px;}
-.vg-ipr{display:flex;align-items:center;gap:4px;}
-.vg-pre{font-family:"SFMono-Regular",Consolas,Menlo,monospace;font-size:20px;font-weight:700;color:#1f2933;letter-spacing:.04em;white-space:nowrap;}
-.vg-ipr .vg-seatin{width:5.2em;flex:none;}
-.vg-d2{margin:6px 0 0;font-size:12px;}
-.vg-self{color:#8a4b00;}
-.vg-self b{color:#8a4b00;}
-.vg-sid .vg-seat{color:#1f2933;}
-.vg-msg{min-height:1.4em;margin:10px 0 0;font-size:13.5px;font-weight:700;color:#C62828;}
-.vg-note{margin:8px 0 0;font-size:11.5px;line-height:1.6;color:#7b8794;}
-.vg-badge{position:fixed;left:10px;bottom:10px;z-index:75;padding:4px 8px;font-size:11.5px;color:#52606d;background:rgba(255,255,255,.92);border:1px solid #d3d9e0;border-radius:6px;font-family:"Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",sans-serif;}
-.vg-badge button{margin-left:4px;font-size:11px;padding:1px 6px;border:1px solid #9aa5b1;background:#fff;border-radius:4px;cursor:pointer;}
-@media print{.vg-gate,.vg-badge{display:none!important;}html.vg-locked body > *{filter:none!important;}}
-/* ヘッダの左に、入れた学籍番号をいつも出す。ページの上の「自分の学籍番号」の欄は隠す（2026-11-14、小板） */
-.vg-sid{display:block;font-style:normal;font-size:11.5px;font-weight:700;color:#52606d;white-space:nowrap;line-height:1.3;letter-spacing:0;}
-.vg-sid b{font-family:"SFMono-Regular",Consolas,Menlo,monospace;font-size:12.5px;font-weight:800;color:#1f2933;letter-spacing:.04em;}
-.vg-sid .vg-ip b{font-size:11.5px;font-weight:700;color:#52606d;letter-spacing:0;}
-@media (max-width:640px){.vg-sid .vg-ip{display:none;}}
-.vg-hide{display:none!important;}
-.me.vg-me{border:0;padding:0;background:none;}
-.me.vg-me .ok{display:none;}
-.me.vg-me .msg.bad{display:inline;margin-left:0;}
-.me.vg-me .mer:empty{display:none;}
-@media print{.vg-sid{display:none!important;}}
-</style>
-<script>window.VIEWLOG = {"url": "https://script.google.com/macros/s/AKfycbwDugtsYOtdKCJQwJ9KpZZKmOQKCDgSzKESiyQ4wHjwEfk3x0e3iHWS0mTARFZb5ueO/exec", "course": "syspro", "page": "第8週目_授業資料_境界を守るのは誰か", "noPhone": true};</script>
-<script>// ---- 学籍番号の入口と、資料を見ていた時間の記録（3科目共通。2026-11-11、小板）-----------------
-// 原本は tkoita/Net の 共通/live/viewgate.js。Syspro・Exp へは 共通/tools/sync_viewlog.py で写す。
-// ページには 共通/tools/inject_viewlog.py が、この中身と viewgate.css と設定（window.VIEWLOG）を差し込む。
-//
-// ・学籍番号を入れるまで、資料の中身は見えない（入口の画面が上にかぶさる）。入れた番号はブラウザが覚える（科目ごと）
-// ・送り先（共通の記録シートの Apps Script）があれば、名簿にある番号かを確かめてから開く。
-//   つながらないときは、番号の形だけ確かめて開く（教室の外や、つながらない場所でも読めるように）
-// ・ページが画面に出ていて、5分以内に操作（スクロール・クリック・キー）があった時間だけを数え、
-//   1分たまるごとに送る。ページを隠す・閉じるときは、たまった分を送る
-// ・携帯（スマートフォン）では開かない科目がある（設定 noPhone。Net・Syspro。2026-11-12、小板）。
-//   入口に「パソコンで開いてください」と出し、番号の欄を出さない。タブレットとパソコンは開ける
-// ・ページに「学籍番号」の欄（Net・Syspro の .me input[name=sid]、Exp の input[data-k=sid]）があれば、同じ番号を入れておく
-// ・入れた学籍番号と、自分の IP アドレス（出口）は、ヘッダの左（資料の名前と「← 前の回の資料」の下）にいつも出す。ページのいちばん上の
-//   「自分の学籍番号」の欄（.me）は隠す（番号は入口で入れる。名簿に無いときの文だけ出す）（2026-11-14、小板。3科目共通）
-// ・アクセス元の IP アドレス（大学やプロバイダの出口のアドレス＝グローバルIP）を、開いたときに1回だけ外の確認サービス
-//   （api.ipify.org）に聞き、閲覧ログに送るものすべてに ip として付ける。教室のPCは全員ほぼ同じ値になり、学内か学外かの区別に使う。
-//   聞けなかったとき（3秒で答えがない・止められている）は空のまま送る。各回の送る欄（live.js）も window.VIEWLOG_IP を付けて送る
-//   （2026-12-08、小板。3科目共通）。PCごとの教室内のアドレス（192.168.… など）は、ブラウザからは取れない
-// ・入口で、学籍番号といっしょに「このPCの IP アドレス」を入れさせる。JM教室のPCは 172.28.8.10〜172.28.8.74 で、
-//   ディスプレイの左下のシールに書いてある。入れるのは最後の数字（10〜74）だけ。対面の授業に教室にいたかを確かめるため。
-//   授業時間外に自習するときは、最後の数字の欄に「-1」を入れる（記録は「-1」。授業の評価対象外の操作になる）。1日に1回聞く（その日のうちは覚える）。
-//   window.VIEWLOG_SEAT（'172.28.8.23' か '-1'）として、閲覧ログと各回の送る欄に seat で付けて送る。
-//   ヘッダの「IP …」の右のカッコ内にも出す（2026-12-09、小板。3科目共通）
-// ★ このファイルに閉じタグの文字列を書かないこと（HTML に埋め込むと、そこで script が終わる）
-(function(){
-  var C = window.VIEWLOG || {};
-  var URL = C.url || '', COURSE = C.course || 'x', PAGE = C.page || document.title;
-  var KEY = 'viewlog-sid-' + COURSE;
-  function store(k, v){ try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch(e) { return ''; } }
-  function norm(x){
-    return String(x || '').replace(/[０-９Ａ-Ｚａ-ｚ]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); })
-      .toUpperCase().replace(/[^0-9A-Z]/g, '');
-  }
-  function okForm(s){ return /^\d{8,10}$/.test(s) || /^T\d{3}$/.test(s); }
-  // このPCの IP（JM教室のシール）。172.28.8. までは決まっていて、最後の数字は 10〜74（2026-12-09、小板）
-  var SEAT_PRE = '172.28.8.', SEAT_MIN = 10, SEAT_MAX = 74, SEAT_OUT = '-1';   // 時間外の自習（2026-12-09、小板）
-  var SEATKEY = 'viewlog-seat-' + COURSE;
-  function today(){ var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
-  function seatNum(x){
-    var t = String(x || '').replace(/[０-９．－]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }).replace(/[ー−‐]/g, '-').replace(/\s/g, '');
-    if (t === '-1') return '-1';
-    var m = t.match(/^(?:172\.28\.8\.)?(\d{1,3})$/);
-    if (!m) return '';
-    var n = parseInt(m[1], 10);
-    return (n >= SEAT_MIN && n <= SEAT_MAX) ? String(n) : '';
-  }
-  function loadSeat(){   // その日のうちに入れたものだけ使う
-    var v = store(SEATKEY).split('|');
-    if (v.length !== 2 || v[0] !== today()) return '';
-    if (v[1] === 'self') return SEAT_OUT;
-    var n = seatNum(v[1]);
-    return (n && n !== '-1') ? SEAT_PRE + n : '';
-  }
-  function saveSeat(v){
-    store(SEATKEY, v ? today() + '|' + (v === SEAT_OUT ? 'self' : v.slice(SEAT_PRE.length)) : '');
-    window.VIEWLOG_SEAT = v;
-  }
-  window.VIEWLOG_SEAT = loadSeat();
-  // アクセス元の IP（出口のアドレス）。開いたときに1回だけ聞く。3秒で答えがなければ空のまま（2026-12-08、小板）
-  window.VIEWLOG_IP = window.VIEWLOG_IP || '';
-  var IPP = window.VIEWLOG_IPP || (window.VIEWLOG_IPP = new Promise(function(done){
-    var t = setTimeout(function(){ done(window.VIEWLOG_IP); }, 3000);
-    try {
-      fetch('https://api.ipify.org?format=json', {cache:'no-store'})
-        .then(function(r){ return r.json(); })
-        .then(function(j){
-          var ip = String((j && j.ip) || '');
-          if (/^[0-9a-fA-F:.]{3,45}$/.test(ip)) window.VIEWLOG_IP = ip;
-          clearTimeout(t); done(window.VIEWLOG_IP);
-        })
-        .catch(function(){ clearTimeout(t); done(window.VIEWLOG_IP); });
-    } catch(e) { clearTimeout(t); done(''); }
-  }));
-  function post(d, keep){
-    d.course = COURSE; d.page = PAGE;
-    var send = function(){
-      d.ip = window.VIEWLOG_IP || '';
-      d.seat = window.VIEWLOG_SEAT || '';   // このPCの IP（JM教室のシール）か「-1」（時間外の自習）（2026-12-09）
-      return fetch(URL, {method:'POST', keepalive:!!keep, headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(d)})
-        .then(function(r){ return r.json(); });
-    };
-    // ページを閉じるとき（keep）は待たずに、いま分かっている IP で送る。それ以外は IP が分かるまで（最長3秒）待つ
-    return keep ? send() : IPP.then(send);
-  }
-
-  // ---------------- 入口 ----------------
-  var sid = norm(store(KEY));
-  var gate = null;
-  function syncPageSid(){
-    document.querySelectorAll('.me input[name=sid], input[data-k=sid]').forEach(function(inp){
-      if (inp.value.trim()) return;
-      inp.value = sid;
-      try { inp.dispatchEvent(new Event('input', {bubbles:true})); } catch(e) {}
-    });
-  }
-  // ヘッダの左に、入れた学籍番号をいつも出す。「← 前の回の資料」のある形（.brandstack）ならその下、無ければ資料の名前（.brand）の中の最後
-  function headSid(){
-    var e = document.querySelector('.vg-sid');
-    if (!sid){ if (e) e.parentNode.removeChild(e); return; }
-    if (!e){
-      var host = document.querySelector('.topnav .brandstack') || document.querySelector('.topnav .brand');
-      if (!host) return;
-      e = document.createElement('i');
-      e.className = 'vg-sid';
-      e.appendChild(document.createTextNode('学籍番号 '));
-      e.appendChild(document.createElement('b'));
-      var ip = document.createElement('span');   // 自分の IP アドレス（出口）も並べて出す（2026-12-08、小板）
-      ip.className = 'vg-ip';
-      e.appendChild(ip);
-      host.appendChild(e);
-    }
-    e.querySelector('b').textContent = sid;
-    var ipe = e.querySelector('.vg-ip');
-    if (ipe) ipe.innerHTML = '　IP <b>' + (window.VIEWLOG_IP || (ipDone ? '（取れませんでした）' : '確かめ中…')) + '</b>' +
-      (window.VIEWLOG_SEAT ? ' <b class="vg-seat">(' + (window.VIEWLOG_SEAT === SEAT_OUT ? '-1 時間外の自習' : window.VIEWLOG_SEAT) + ')</b>' : '');
-  }
-  var ipDone = false;
-  IPP.then(function(){ ipDone = true; headSid(); });
-  // ページのいちばん上の「自分の学籍番号」の欄を隠す（欄そのものは残す。送る欄の仕組みがここから番号を読むため）
-  function hidePageSid(){
-    document.querySelectorAll('.me input[name=sid]').forEach(function(inp){
-      var me = inp.closest ? inp.closest('.me') : null;
-      if (!me) return;
-      me.classList.add('vg-me');
-      inp.classList.add('vg-hide');
-      var lab = inp.previousElementSibling;
-      if (lab && lab.tagName === 'LABEL') lab.classList.add('vg-hide');
-      var p = inp.parentNode;
-      for (var i = 0; i < p.children.length; i++){
-        var c = p.children[i];
-        if (c.tagName === 'P' && /hint/.test(c.className)) c.classList.add('vg-hide');
-      }
-    });
-  }
-  function open_(){
-    document.documentElement.classList.remove('vg-locked');
-    if (gate){ gate.parentNode.removeChild(gate); gate = null; }
-    syncPageSid();
-    hidePageSid();
-    headSid();
-    badge();
-  }
-  function lock(msg){
-    document.documentElement.classList.add('vg-locked');
-    gate = document.createElement('div');
-    gate.className = 'vg-gate';
-    gate.innerHTML =
-      '<form class="vg-card" autocomplete="off">' +
-      '<div class="vg-t">学籍番号と、このPCの IP アドレスを入れてください</div>' +
-      '<p class="vg-d">2つ入れると、資料が開きます。</p>' +
-      '<label class="vg-l">学籍番号</label>' +
-      '<input class="vg-in" inputmode="numeric" placeholder="1116240000" aria-label="学籍番号">' +
-      '<label class="vg-l">このPCの IP アドレス<span>（JM教室：ディスプレイの左下のシール）</span></label>' +
-      '<div class="vg-ipr"><span class="vg-pre">' + SEAT_PRE + '</span>' +
-      '<input class="vg-in vg-seatin" maxlength="3" placeholder="10〜74" aria-label="IP アドレスの最後の数字"></div>' +
-      '<p class="vg-d vg-d2">シールの最後の数字（' + SEAT_MIN + '〜' + SEAT_MAX + '）だけを入れます。その日のうちは、このブラウザが覚えます。</p>' +
-      '<p class="vg-d vg-d2 vg-self"><b>授業時間外に自習するときは「-1」</b>を入れてください。その場合は、授業の評価対象外の操作となります。</p>' +
-      '<button type="button" class="vg-go">資料を開く</button>' +
-      '<p class="vg-msg"></p>' +
-      '<p class="vg-note">この資料を見ていた時間（画面に出ていて、5分以内に操作したとき）、つないできた場所（インターネットの出口のアドレス）、このPCの IP アドレス（または -1）を、学籍番号といっしょに記録します。対面の授業で教室にいたかの確認に使います。</p>' +
-      '</form>';
-    document.body.appendChild(gate);
-    var f = gate.querySelector('form'), inp = gate.querySelector('.vg-in'), m = gate.querySelector('.vg-msg'), b = gate.querySelector('.vg-go');
-    var sin = gate.querySelector('.vg-seatin');
-    if (msg) m.textContent = msg;
-    if (okForm(sid)) inp.value = sid;   // 学籍番号がもう分かっていれば入れておく（IP だけを聞くとき）
-    var cur = window.VIEWLOG_SEAT || '';
-    if (cur) sin.value = cur === SEAT_OUT ? SEAT_OUT : cur.slice(SEAT_PRE.length);
-    setTimeout(function(){ try { (inp.value ? sin : inp).focus(); } catch(e) {} }, 50);
-    sin.addEventListener('keydown', function(ev){ if (ev.key === 'Enter'){ ev.preventDefault(); go(); } });
-    // フォームの送信に頼らない（プレビューなど、送信が止められている枠の中でも開けるように。2026-11-14）
-    f.addEventListener('submit', function(ev){ ev.preventDefault(); });
-    inp.addEventListener('keydown', function(ev){ if (ev.key === 'Enter'){ ev.preventDefault(); if (sin.value) go(); else sin.focus(); } });
-    b.addEventListener('click', go);
-    function go(){
-      if (b.disabled) return;
-      var s = norm(inp.value);
-      if (!okForm(s)){ m.textContent = '学籍番号（数字だけ）を入れてください'; return; }
-      var n = seatNum(sin.value);
-      if (!n){ m.textContent = 'IP アドレスの最後の数字（' + SEAT_MIN + '〜' + SEAT_MAX + '）を入れてください。ディスプレイの左下のシールに書いてあります。授業時間外の自習は -1'; sin.focus(); return; }
-      var seat = n === '-1' ? SEAT_OUT : SEAT_PRE + n;
-      saveSeat(seat);
-      if (!URL){ sid = s; store(KEY, s); open_(); return; }
-      b.disabled = true; m.textContent = '確かめています…';
-      post({act:'join', sid:s}).then(function(r){
-        b.disabled = false;
-        if (r && r.ok){ sid = s; store(KEY, s); open_(); }
-        else m.textContent = (r && r.msg) || '受け付けられませんでした';
-      }).catch(function(){
-        // つながらないときは、形だけ確かめて開く（記録は、つながったときから）
-        b.disabled = false; sid = s; store(KEY, s); open_();
-      });
-    }
-  }
-  // 右下の小さな札（下4桁と「変える」）
-  function badge(){
-    var old = document.querySelector('.vg-badge');
-    if (old) old.parentNode.removeChild(old);
-    var e = document.createElement('div');
-    e.className = 'vg-badge';
-    e.innerHTML = '学籍番号 下4桁 <b>' + sid.slice(-4) + '</b> <button type="button">変える</button>';
-    e.querySelector('button').addEventListener('click', function(){
-      flush();
-      store(KEY, ''); sid = '';
-      saveSeat('');
-      document.querySelectorAll('.me input[name=sid], input[data-k=sid]').forEach(function(inp){
-        inp.value = ''; try { inp.dispatchEvent(new Event('input', {bubbles:true})); } catch(x) {}
-      });
-      e.parentNode.removeChild(e);
-      headSid();
-      lock();
-    });
-    document.body.appendChild(e);
-  }
-
-  // ---------------- 見ていた時間 ----------------
-  var SES = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  var acc = 0, lastTick = Date.now(), lastAct = Date.now();
-  ['scroll', 'mousemove', 'keydown', 'click', 'touchstart', 'wheel'].forEach(function(ev){
-    window.addEventListener(ev, function(){ lastAct = Date.now(); }, {passive:true});
-  });
-  function flush(){
-    var sec = Math.round(acc / 1000);
-    if (sec < 1 || !sid || !URL) { acc = 0; return; }
-    acc = 0;
-    try { post({act:'view', sid:sid, sec:sec, ses:SES}, true).catch(function(){}); } catch(e) {}
-  }
-  setInterval(function(){
-    var now = Date.now(), dt = now - lastTick;
-    lastTick = now;
-    if (sid && !gate && document.visibilityState === 'visible' && now - lastAct < 300000 && dt < 30000) acc += dt;
-    if (acc >= 60000) flush();
-  }, 5000);
-  document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'hidden') flush(); lastTick = Date.now(); });
-  window.addEventListener('pagehide', flush);
-
-  // 携帯かどうか。UA が携帯か、触って使う画面で短い辺が 600px より小さい（iPhone の「PC 版サイト」も含める）
-  function isPhone(){
-    var ua = navigator.userAgent || '';
-    if (navigator.userAgentData && navigator.userAgentData.mobile) return true;
-    if (/iPhone|iPod|Android.+Mobile|Windows Phone|Mobile.+Firefox|BlackBerry|Opera Mini/i.test(ua)) return true;
-    var w = Math.min(screen.width || 0, screen.height || 0);
-    return (navigator.maxTouchPoints || 0) > 0 && w > 0 && w < 600;
-  }
-  function lockPhone(){
-    document.documentElement.classList.add('vg-locked');
-    gate = document.createElement('div');
-    gate.className = 'vg-gate';
-    gate.innerHTML =
-      '<div class="vg-card">' +
-      '<div class="vg-t">パソコンで開いてください</div>' +
-      '<p class="vg-d">この資料は、携帯（スマートフォン）では開けません。教室のパソコンか、自分のパソコンで開いてください。</p>' +
-      '</div>';
-    document.body.appendChild(gate);
-  }
-  function start(){
-    if (C.noPhone && isPhone()) { lockPhone(); return; }
-    // 学籍番号と、その日のこのPCの IP の両方が分かっていれば開く。どちらかがなければ入口を出す
-    if (okForm(sid) && window.VIEWLOG_SEAT) open_();
-    else { if (!okForm(sid)) sid = ''; lock(); }
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
-})();
-</script>
-<!-- viewlog:end -->
 <!-- xmas:start -->
 <script>window.XMAS_SAY=["メリークリスマス！", "ホッホー！境界、守れてる？", "C は書いたとおりに動くよ", "境界を守るのは書いた人！", "その配列、何バイト？", "9文字入れたらどうなる？", "NUL 終端、忘れてない？", "strcpy、ちょっと怖いね", "gets はもう卒業しよう", "fgets なら安心〜", "snprintf、サイズ渡した？", "printf(buf) はキケン！", "%p が20個…漏れてる！", "書式は自分で決めよう", "strings で秘密が丸見え", "見かけだけの秘密は要注意", "Segmentation fault…", "落ちたら壊れ方を観察！", "-fsanitize=address 付けた？", "ASan が見つけてくれた！", "-Wall の警告、読んだ？", "sizeof で数えてみて", "テストは ✓ になった？", "✗ も大事な手がかり", "予想してから実行！", "テスト、回した？", "貼り付けた結果、通った？", "gcc 通った？", "Copilot の直し方、本当に合ってる？", "頼み方で答えが変わるよ", "罠に気づけたらすごい！", "man で調べた？", "ls -l してみて", "chmod +x した？", "その調子！", "あと少し！", "直したらもう一度テスト", "境界の1つ外が危ない", "off-by-one に気をつけて", "怖いと思った課題はどれ？", "echo $? で終了状態を見よう", "Ctrl＋S した？", "exit(0)！", "確認3問、解いた？", "止まったら手を挙げてね"];window.XMAS_RARE=["サンタの袋、オーバーフロー寸前！", "今日の return はプレゼント付き", "トナカイが man ページを全部読んだらしい", "あなたを境界の番人に任命します", "fork() したらサンタが2人になった！"];</script>
 <script>/* ============================================================================
@@ -3124,5 +2819,310 @@ html.xf-open:not(.xf-wide) .xf-tab{display:none;}
 })();
 </script>
 <!-- xfeed:end -->
+<!-- viewlog:start -->
+<style>/* ---- 学籍番号の入口（3科目共通。共通/live/viewgate.js といっしょに使う。2026-11-11）---- */
+html.vg-locked body > *:not(.vg-gate){filter:blur(7px);pointer-events:none;user-select:none;}
+html.vg-locked, html.vg-locked body{overflow:hidden;}
+.vg-gate{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(232,235,239,.72);}
+.vg-card{width:min(440px,100%);padding:26px 26px 20px;background:#fff;border:1px solid #d3d9e0;border-top:6px solid #1668B5;border-radius:12px;box-shadow:0 10px 30px rgba(31,41,51,.18);font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",YuGothic,"Meiryo",sans-serif;color:#1f2933;}
+.vg-t{font-size:20px;font-weight:800;margin-bottom:6px;}
+.vg-d{font-size:13.5px;line-height:1.7;margin:0 0 14px;color:#52606d;}
+.vg-in{display:block;width:100%;box-sizing:border-box;padding:11px 12px;font-size:20px;letter-spacing:.06em;border:2px solid #9aa5b1;border-radius:8px;font-family:"SFMono-Regular",Consolas,Menlo,monospace;}
+.vg-in:focus{outline:none;border-color:#1668B5;}
+.vg-go{margin-top:12px;width:100%;padding:11px;font-size:16px;font-weight:800;color:#fff;background:#1668B5;border:0;border-radius:8px;cursor:pointer;}
+.vg-go:disabled{opacity:.6;}
+/* このPCの IP アドレス（JM教室のシール）の欄（2026-12-09、小板） */
+.vg-l{display:block;margin:10px 0 4px;font-size:13px;font-weight:800;color:#1f2933;}
+.vg-l span{font-weight:600;color:#52606d;font-size:12px;}
+.vg-ipr{display:flex;align-items:center;gap:4px;}
+.vg-pre{font-family:"SFMono-Regular",Consolas,Menlo,monospace;font-size:20px;font-weight:700;color:#1f2933;letter-spacing:.04em;white-space:nowrap;}
+.vg-ipr .vg-seatin{width:5.2em;flex:none;}
+.vg-d2{margin:6px 0 0;font-size:12px;}
+.vg-self{color:#8a4b00;}
+.vg-self b{color:#8a4b00;}
+.vg-sid .vg-seat{color:#1f2933;}
+.vg-msg{min-height:1.4em;margin:10px 0 0;font-size:13.5px;font-weight:700;color:#C62828;}
+.vg-note{margin:8px 0 0;font-size:11.5px;line-height:1.6;color:#7b8794;}
+.vg-badge{position:fixed;left:10px;bottom:10px;z-index:75;padding:4px 8px;font-size:11.5px;color:#52606d;background:rgba(255,255,255,.92);border:1px solid #d3d9e0;border-radius:6px;font-family:"Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",sans-serif;}
+.vg-badge button{margin-left:4px;font-size:11px;padding:1px 6px;border:1px solid #9aa5b1;background:#fff;border-radius:4px;cursor:pointer;}
+@media print{.vg-gate,.vg-badge{display:none!important;}html.vg-locked body > *{filter:none!important;}}
+/* ヘッダの左に、入れた学籍番号をいつも出す。ページの上の「自分の学籍番号」の欄は隠す（2026-11-14、小板） */
+.vg-sid{display:block;font-style:normal;font-size:11.5px;font-weight:700;color:#52606d;white-space:nowrap;line-height:1.3;letter-spacing:0;}
+.vg-sid b{font-family:"SFMono-Regular",Consolas,Menlo,monospace;font-size:12.5px;font-weight:800;color:#1f2933;letter-spacing:.04em;}
+.vg-sid .vg-ip b{font-size:11.5px;font-weight:700;color:#52606d;letter-spacing:0;}
+@media (max-width:640px){.vg-sid .vg-ip{display:none;}}
+.vg-hide{display:none!important;}
+.me.vg-me{border:0;padding:0;background:none;}
+.me.vg-me .ok{display:none;}
+.me.vg-me .msg.bad{display:inline;margin-left:0;}
+.me.vg-me .mer:empty{display:none;}
+@media print{.vg-sid{display:none!important;}}
+</style>
+<script>window.VIEWLOG = {"url": "https://script.google.com/macros/s/AKfycbwDugtsYOtdKCJQwJ9KpZZKmOQKCDgSzKESiyQ4wHjwEfk3x0e3iHWS0mTARFZb5ueO/exec", "course": "syspro", "page": "第8週目_授業資料_境界を守るのは誰か", "noPhone": true};</script>
+<script>// ---- 学籍番号の入口と、資料を見ていた時間の記録（3科目共通。2026-11-11、小板）-----------------
+// 原本は tkoita/Net の 共通/live/viewgate.js。Syspro・Exp へは 共通/tools/sync_viewlog.py で写す。
+// ページには 共通/tools/inject_viewlog.py が、この中身と viewgate.css と設定（window.VIEWLOG）を差し込む。
+//
+// ・学籍番号を入れるまで、資料の中身は見えない（入口の画面が上にかぶさる）。入れた番号はブラウザが覚える（科目ごと）
+// ・送り先（共通の記録シートの Apps Script）があれば、名簿にある番号かを確かめてから開く。
+//   つながらないときは、番号の形だけ確かめて開く（教室の外や、つながらない場所でも読めるように）
+// ・ページが画面に出ていて、5分以内に操作（スクロール・クリック・キー）があった時間だけを数え、
+//   1分たまるごとに送る。ページを隠す・閉じるときは、たまった分を送る
+// ・携帯（スマートフォン）では開かない科目がある（設定 noPhone。Net・Syspro。2026-11-12、小板）。
+//   入口に「パソコンで開いてください」と出し、番号の欄を出さない。タブレットとパソコンは開ける
+// ・ページに「学籍番号」の欄（Net・Syspro の .me input[name=sid]、Exp の input[data-k=sid]）があれば、同じ番号を入れておく
+// ・入れた学籍番号と、自分の IP アドレス（出口）は、ヘッダの左（資料の名前と「← 前の回の資料」の下）にいつも出す。ページのいちばん上の
+//   「自分の学籍番号」の欄（.me）は隠す（番号は入口で入れる。名簿に無いときの文だけ出す）（2026-11-14、小板。3科目共通）
+// ・アクセス元の IP アドレス（大学やプロバイダの出口のアドレス＝グローバルIP）を、開いたときに1回だけ外の確認サービス
+//   （api.ipify.org）に聞き、閲覧ログに送るものすべてに ip として付ける。教室のPCは全員ほぼ同じ値になり、学内か学外かの区別に使う。
+//   聞けなかったとき（3秒で答えがない・止められている）は空のまま送る。各回の送る欄（live.js）も window.VIEWLOG_IP を付けて送る
+//   （2026-12-08、小板。3科目共通）。PCごとの教室内のアドレス（192.168.… など）は、ブラウザからは取れない
+// ・入口で、学籍番号といっしょに「このPCの IP アドレス」を入れさせる。JM教室のPCは 172.28.8.10〜172.28.8.74 で、
+//   ディスプレイの左下のシールに書いてある。入れるのは最後の数字（10〜74）だけ。対面の授業に教室にいたかを確かめるため。
+//   授業時間外に自習するときは、最後の数字の欄に「-1」を入れる（記録は「-1」。授業の評価対象外の操作になる）。1日に1回聞く（その日のうちは覚える）。
+//   window.VIEWLOG_SEAT（'172.28.8.23' か '-1'）として、閲覧ログと各回の送る欄に seat で付けて送る。
+//   ヘッダの「IP …」の右のカッコ内にも出す（2026-12-09、小板。3科目共通）
+// ★ このファイルに閉じタグの文字列を書かないこと（HTML に埋め込むと、そこで script が終わる）
+(function(){
+  var C = window.VIEWLOG || {};
+  var URL = C.url || '', COURSE = C.course || 'x', PAGE = C.page || document.title;
+  var KEY = 'viewlog-sid-' + COURSE;
+  function store(k, v){ try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch(e) { return ''; } }
+  function norm(x){
+    return String(x || '').replace(/[０-９Ａ-Ｚａ-ｚ]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); })
+      .toUpperCase().replace(/[^0-9A-Z]/g, '');
+  }
+  function okForm(s){ return /^\d{8,10}$/.test(s) || /^T\d{3}$/.test(s); }
+  // このPCの IP（JM教室のシール）。172.28.8. までは決まっていて、最後の数字は 10〜74（2026-12-09、小板）
+  var SEAT_PRE = '172.28.8.', SEAT_MIN = 10, SEAT_MAX = 74, SEAT_OUT = '-1';   // 時間外の自習（2026-12-09、小板）
+  var SEATKEY = 'viewlog-seat-' + COURSE;
+  function today(){ var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function seatNum(x){
+    var t = String(x || '').replace(/[０-９．－]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }).replace(/[ー−‐]/g, '-').replace(/\s/g, '');
+    if (t === '-1') return '-1';
+    var m = t.match(/^(?:172\.28\.8\.)?(\d{1,3})$/);
+    if (!m) return '';
+    var n = parseInt(m[1], 10);
+    return (n >= SEAT_MIN && n <= SEAT_MAX) ? String(n) : '';
+  }
+  function loadSeat(){   // その日のうちに入れたものだけ使う
+    var v = store(SEATKEY).split('|');
+    if (v.length !== 2 || v[0] !== today()) return '';
+    if (v[1] === 'self') return SEAT_OUT;
+    var n = seatNum(v[1]);
+    return (n && n !== '-1') ? SEAT_PRE + n : '';
+  }
+  function saveSeat(v){
+    store(SEATKEY, v ? today() + '|' + (v === SEAT_OUT ? 'self' : v.slice(SEAT_PRE.length)) : '');
+    window.VIEWLOG_SEAT = v;
+  }
+  window.VIEWLOG_SEAT = loadSeat();
+  // アクセス元の IP（出口のアドレス）。開いたときに1回だけ聞く。3秒で答えがなければ空のまま（2026-12-08、小板）
+  window.VIEWLOG_IP = window.VIEWLOG_IP || '';
+  var IPP = window.VIEWLOG_IPP || (window.VIEWLOG_IPP = new Promise(function(done){
+    var t = setTimeout(function(){ done(window.VIEWLOG_IP); }, 3000);
+    try {
+      fetch('https://api.ipify.org?format=json', {cache:'no-store'})
+        .then(function(r){ return r.json(); })
+        .then(function(j){
+          var ip = String((j && j.ip) || '');
+          if (/^[0-9a-fA-F:.]{3,45}$/.test(ip)) window.VIEWLOG_IP = ip;
+          clearTimeout(t); done(window.VIEWLOG_IP);
+        })
+        .catch(function(){ clearTimeout(t); done(window.VIEWLOG_IP); });
+    } catch(e) { clearTimeout(t); done(''); }
+  }));
+  function post(d, keep){
+    d.course = COURSE; d.page = PAGE;
+    var send = function(){
+      d.ip = window.VIEWLOG_IP || '';
+      d.seat = window.VIEWLOG_SEAT || '';   // このPCの IP（JM教室のシール）か「-1」（時間外の自習）（2026-12-09）
+      return fetch(URL, {method:'POST', keepalive:!!keep, headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(d)})
+        .then(function(r){ return r.json(); });
+    };
+    // ページを閉じるとき（keep）は待たずに、いま分かっている IP で送る。それ以外は IP が分かるまで（最長3秒）待つ
+    return keep ? send() : IPP.then(send);
+  }
+
+  // ---------------- 入口 ----------------
+  var sid = norm(store(KEY));
+  var gate = null;
+  function syncPageSid(){
+    document.querySelectorAll('.me input[name=sid], input[data-k=sid]').forEach(function(inp){
+      if (inp.value.trim()) return;
+      inp.value = sid;
+      try { inp.dispatchEvent(new Event('input', {bubbles:true})); } catch(e) {}
+    });
+  }
+  // ヘッダの左に、入れた学籍番号をいつも出す。「← 前の回の資料」のある形（.brandstack）ならその下、無ければ資料の名前（.brand）の中の最後
+  function headSid(){
+    var e = document.querySelector('.vg-sid');
+    if (!sid){ if (e) e.parentNode.removeChild(e); return; }
+    if (!e){
+      var host = document.querySelector('.topnav .brandstack') || document.querySelector('.topnav .brand');
+      if (!host) return;
+      e = document.createElement('i');
+      e.className = 'vg-sid';
+      e.appendChild(document.createTextNode('学籍番号 '));
+      e.appendChild(document.createElement('b'));
+      var ip = document.createElement('span');   // 自分の IP アドレス（出口）も並べて出す（2026-12-08、小板）
+      ip.className = 'vg-ip';
+      e.appendChild(ip);
+      host.appendChild(e);
+    }
+    e.querySelector('b').textContent = sid;
+    var ipe = e.querySelector('.vg-ip');
+    if (ipe) ipe.innerHTML = '　IP <b>' + (window.VIEWLOG_IP || (ipDone ? '（取れませんでした）' : '確かめ中…')) + '</b>' +
+      (window.VIEWLOG_SEAT ? ' <b class="vg-seat">(' + (window.VIEWLOG_SEAT === SEAT_OUT ? '-1 時間外の自習' : window.VIEWLOG_SEAT) + ')</b>' : '');
+  }
+  var ipDone = false;
+  IPP.then(function(){ ipDone = true; headSid(); });
+  // ページのいちばん上の「自分の学籍番号」の欄を隠す（欄そのものは残す。送る欄の仕組みがここから番号を読むため）
+  function hidePageSid(){
+    document.querySelectorAll('.me input[name=sid]').forEach(function(inp){
+      var me = inp.closest ? inp.closest('.me') : null;
+      if (!me) return;
+      me.classList.add('vg-me');
+      inp.classList.add('vg-hide');
+      var lab = inp.previousElementSibling;
+      if (lab && lab.tagName === 'LABEL') lab.classList.add('vg-hide');
+      var p = inp.parentNode;
+      for (var i = 0; i < p.children.length; i++){
+        var c = p.children[i];
+        if (c.tagName === 'P' && /hint/.test(c.className)) c.classList.add('vg-hide');
+      }
+    });
+  }
+  function open_(){
+    document.documentElement.classList.remove('vg-locked');
+    if (gate){ gate.parentNode.removeChild(gate); gate = null; }
+    syncPageSid();
+    hidePageSid();
+    headSid();
+    badge();
+  }
+  function lock(msg){
+    document.documentElement.classList.add('vg-locked');
+    gate = document.createElement('div');
+    gate.className = 'vg-gate';
+    gate.innerHTML =
+      '<form class="vg-card" autocomplete="off">' +
+      '<div class="vg-t">学籍番号と、このPCの IP アドレスを入れてください</div>' +
+      '<p class="vg-d">2つ入れると、資料が開きます。</p>' +
+      '<label class="vg-l">学籍番号</label>' +
+      '<input class="vg-in" inputmode="numeric" placeholder="1116240000" aria-label="学籍番号">' +
+      '<label class="vg-l">このPCの IP アドレス<span>（JM教室：ディスプレイの左下のシール）</span></label>' +
+      '<div class="vg-ipr"><span class="vg-pre">' + SEAT_PRE + '</span>' +
+      '<input class="vg-in vg-seatin" maxlength="3" placeholder="10〜74" aria-label="IP アドレスの最後の数字"></div>' +
+      '<p class="vg-d vg-d2">シールの最後の数字（' + SEAT_MIN + '〜' + SEAT_MAX + '）だけを入れます。その日のうちは、このブラウザが覚えます。</p>' +
+      '<p class="vg-d vg-d2 vg-self"><b>授業時間外に自習するときは「-1」</b>を入れてください。その場合は、授業の評価対象外の操作となります。</p>' +
+      '<button type="button" class="vg-go">資料を開く</button>' +
+      '<p class="vg-msg"></p>' +
+      '<p class="vg-note">この資料を見ていた時間（画面に出ていて、5分以内に操作したとき）、つないできた場所（インターネットの出口のアドレス）、このPCの IP アドレス（または -1）を、学籍番号といっしょに記録します。対面の授業で教室にいたかの確認に使います。</p>' +
+      '</form>';
+    document.body.appendChild(gate);
+    var f = gate.querySelector('form'), inp = gate.querySelector('.vg-in'), m = gate.querySelector('.vg-msg'), b = gate.querySelector('.vg-go');
+    var sin = gate.querySelector('.vg-seatin');
+    if (msg) m.textContent = msg;
+    if (okForm(sid)) inp.value = sid;   // 学籍番号がもう分かっていれば入れておく（IP だけを聞くとき）
+    var cur = window.VIEWLOG_SEAT || '';
+    if (cur) sin.value = cur === SEAT_OUT ? SEAT_OUT : cur.slice(SEAT_PRE.length);
+    setTimeout(function(){ try { (inp.value ? sin : inp).focus(); } catch(e) {} }, 50);
+    sin.addEventListener('keydown', function(ev){ if (ev.key === 'Enter'){ ev.preventDefault(); go(); } });
+    // フォームの送信に頼らない（プレビューなど、送信が止められている枠の中でも開けるように。2026-11-14）
+    f.addEventListener('submit', function(ev){ ev.preventDefault(); });
+    inp.addEventListener('keydown', function(ev){ if (ev.key === 'Enter'){ ev.preventDefault(); if (sin.value) go(); else sin.focus(); } });
+    b.addEventListener('click', go);
+    function go(){
+      if (b.disabled) return;
+      var s = norm(inp.value);
+      if (!okForm(s)){ m.textContent = '学籍番号（数字だけ）を入れてください'; return; }
+      var n = seatNum(sin.value);
+      if (!n){ m.textContent = 'IP アドレスの最後の数字（' + SEAT_MIN + '〜' + SEAT_MAX + '）を入れてください。ディスプレイの左下のシールに書いてあります。授業時間外の自習は -1'; sin.focus(); return; }
+      var seat = n === '-1' ? SEAT_OUT : SEAT_PRE + n;
+      saveSeat(seat);
+      if (!URL){ sid = s; store(KEY, s); open_(); return; }
+      b.disabled = true; m.textContent = '確かめています…';
+      post({act:'join', sid:s}).then(function(r){
+        b.disabled = false;
+        if (r && r.ok){ sid = s; store(KEY, s); open_(); }
+        else m.textContent = (r && r.msg) || '受け付けられませんでした';
+      }).catch(function(){
+        // つながらないときは、形だけ確かめて開く（記録は、つながったときから）
+        b.disabled = false; sid = s; store(KEY, s); open_();
+      });
+    }
+  }
+  // 右下の小さな札（下4桁と「変える」）
+  function badge(){
+    var old = document.querySelector('.vg-badge');
+    if (old) old.parentNode.removeChild(old);
+    var e = document.createElement('div');
+    e.className = 'vg-badge';
+    e.innerHTML = '学籍番号 下4桁 <b>' + sid.slice(-4) + '</b> <button type="button">変える</button>';
+    e.querySelector('button').addEventListener('click', function(){
+      flush();
+      store(KEY, ''); sid = '';
+      saveSeat('');
+      document.querySelectorAll('.me input[name=sid], input[data-k=sid]').forEach(function(inp){
+        inp.value = ''; try { inp.dispatchEvent(new Event('input', {bubbles:true})); } catch(x) {}
+      });
+      e.parentNode.removeChild(e);
+      headSid();
+      lock();
+    });
+    document.body.appendChild(e);
+  }
+
+  // ---------------- 見ていた時間 ----------------
+  var SES = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  var acc = 0, lastTick = Date.now(), lastAct = Date.now();
+  ['scroll', 'mousemove', 'keydown', 'click', 'touchstart', 'wheel'].forEach(function(ev){
+    window.addEventListener(ev, function(){ lastAct = Date.now(); }, {passive:true});
+  });
+  function flush(){
+    var sec = Math.round(acc / 1000);
+    if (sec < 1 || !sid || !URL) { acc = 0; return; }
+    acc = 0;
+    try { post({act:'view', sid:sid, sec:sec, ses:SES}, true).catch(function(){}); } catch(e) {}
+  }
+  setInterval(function(){
+    var now = Date.now(), dt = now - lastTick;
+    lastTick = now;
+    if (sid && !gate && document.visibilityState === 'visible' && now - lastAct < 300000 && dt < 30000) acc += dt;
+    if (acc >= 60000) flush();
+  }, 5000);
+  document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'hidden') flush(); lastTick = Date.now(); });
+  window.addEventListener('pagehide', flush);
+
+  // 携帯かどうか。UA が携帯か、触って使う画面で短い辺が 600px より小さい（iPhone の「PC 版サイト」も含める）
+  function isPhone(){
+    var ua = navigator.userAgent || '';
+    if (navigator.userAgentData && navigator.userAgentData.mobile) return true;
+    if (/iPhone|iPod|Android.+Mobile|Windows Phone|Mobile.+Firefox|BlackBerry|Opera Mini/i.test(ua)) return true;
+    var w = Math.min(screen.width || 0, screen.height || 0);
+    return (navigator.maxTouchPoints || 0) > 0 && w > 0 && w < 600;
+  }
+  function lockPhone(){
+    document.documentElement.classList.add('vg-locked');
+    gate = document.createElement('div');
+    gate.className = 'vg-gate';
+    gate.innerHTML =
+      '<div class="vg-card">' +
+      '<div class="vg-t">パソコンで開いてください</div>' +
+      '<p class="vg-d">この資料は、携帯（スマートフォン）では開けません。教室のパソコンか、自分のパソコンで開いてください。</p>' +
+      '</div>';
+    document.body.appendChild(gate);
+  }
+  function start(){
+    if (C.noPhone && isPhone()) { lockPhone(); return; }
+    // 学籍番号と、その日のこのPCの IP の両方が分かっていれば開く。どちらかがなければ入口を出す
+    if (okForm(sid) && window.VIEWLOG_SEAT) open_();
+    else { if (!okForm(sid)) sid = ''; lock(); }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+</script>
+<!-- viewlog:end -->
 </body>
 </html>
