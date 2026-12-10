@@ -487,7 +487,54 @@ ol.copsteps{margin:6px 0 8px;padding-left:1.4em;font-size:13.5px;line-height:1.8
 @media (max-width:560px){.cmpt thead{display:none;}.cmpt,.cmpt tbody,.cmpt tr,.cmpt td{display:block;width:auto;}.cmpt tr{margin-top:8px;border:1px solid #e2e8f0;border-radius:6px;overflow:hidden;}.cmpt td{border:0;border-top:1px solid #eef2f6;}.cmpt td:first-child{border-top:0;font-weight:700;}.cmpt code{word-break:break-all;}}
 @media print{.jbox,.kailock{display:none!important;}.kai.locked .kaibody{display:block;}}
 
-</style></head><body>
+</style><style>
+/* ---- 座席（JM教室のPCの配置図。左の列。2026-12-10、小板）。seatmap.js が組み立てる。tkoita/Exp の tools/manual/parts/seatmap.css と同じ ---- */
+.sm{position:fixed;left:12px;top:12px;width:288px;z-index:70;display:flex;flex-direction:column;background:rgba(255,255,255,.97);border:1px solid #c2cbd6;border-radius:10px;box-shadow:0 6px 24px rgba(20,30,45,.14);font-family:"Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",sans-serif;color:#1f2933;overflow:hidden;}
+.sm-hd{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid #e2e8f0;background:#f0fdfa;}
+.sm-hd b{font-size:14px;color:#0f766e;}
+.sm-hd .sm-c{font-size:12px;color:#334155;flex:1;}
+.sm-hd .sm-live{font-size:10px;font-weight:700;color:#fff;background:#0f766e;border-radius:4px;padding:1px 5px;letter-spacing:.04em;}
+.sm-hd .x{border:0;background:transparent;font-size:18px;line-height:1;color:#52606d;cursor:pointer;padding:0 2px;}
+.sm-bd{padding:8px 10px 6px;overflow:auto;}
+.sm-desk{margin:0 auto 8px;width:64px;text-align:center;font-size:11px;line-height:1.3;padding:3px 0;border:1px solid #5f5e5a;border-radius:4px;background:#f1efe8;color:#444441;}
+.sm-desk b{display:block;font-size:13px;}
+.sm-desk.s-on{background:#dbeafe;border-color:#1d4ed8;color:#1e3a8a;}
+.sm-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 8px;}
+.sm-isl{border:1px solid #9fb0c2;border-radius:6px;padding:2px 3px 3px;background:#e8eef4;}
+.sm-isl .il{height:15px;font-size:11px;line-height:15px;text-align:center;color:#0b5c55;font-weight:700;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
+.sm-isl .cs{display:grid;grid-template-columns:1fr 1fr;gap:3px;}
+.sm-c1{position:relative;height:26px;border-radius:4px;border:1px solid #9fb0c2;background:#fff;color:#334155;font-size:12px;font-weight:600;line-height:24px;text-align:center;font-variant-numeric:tabular-nums;}
+.sm-c1.s-on{color:#fff;border-color:transparent;}
+.sm-c1.s-l0{background:#99d6c6;color:#064e3b;}
+.sm-c1.s-l1{background:#5dcaa5;color:#04342c;}
+.sm-c1.s-l2{background:#1d9e75;}
+.sm-c1.s-l3{background:#0f6e56;}
+.sm-c1.s-l4{background:#04342c;}
+.sm-c1.s-ta{background:#fde68a;color:#78350f;}
+.sm-c1.s-help{background:#dc2626;color:#fff;animation:smblink 1.2s ease-in-out infinite;}
+.sm-c1.s-mine{box-shadow:0 0 0 2px #1d4ed8;}
+.sm-c1 .s-k{position:absolute;right:-4px;top:-6px;min-width:13px;height:13px;border-radius:7px;background:#c2410c;color:#fff;font-size:9px;line-height:13px;padding:0 2px;}
+@keyframes smblink{50%{opacity:.55;}}
+@media (prefers-reduced-motion:reduce){.sm-c1.s-help{animation:none;}}
+.sm-lg{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:8px;font-size:11px;color:#334155;}
+.sm-lg i{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:3px;border:1px solid #9fb0c2;}
+.sm-lg .g{background:linear-gradient(90deg,#99d6c6,#04342c);border:0;width:26px;}
+.sm-lg .r{background:#dc2626;border:0;}
+.sm-lg .t{background:#fde68a;border:0;}
+.sm-lg .m{box-shadow:0 0 0 2px #1d4ed8;border:0;background:#fff;}
+.sm-ft{padding:5px 10px 7px;border-top:1px solid #e2e8f0;font-size:10.5px;color:#475569;line-height:1.5;}
+.sm-tab{display:none;position:fixed;left:0;top:96px;z-index:70;writing-mode:vertical-rl;padding:10px 5px;border:0;border-radius:0 8px 8px 0;background:#0f766e;color:#fff;font-size:12.5px;font-weight:700;letter-spacing:.12em;cursor:pointer;box-shadow:0 3px 10px rgba(20,30,45,.2);font-family:inherit;}
+.sm-tab .hp{display:inline-block;margin-top:6px;min-width:16px;padding:1px 3px;border-radius:8px;background:#dc2626;font-size:10.5px;writing-mode:horizontal-tb;}
+.sm-tab .hp:empty{display:none;}
+html.sm-wide body{padding-left:316px;}
+html.sm-closed .sm{display:none;}
+html.sm-closed .sm-tab{display:block;}
+html.sm-closed.sm-wide body{padding-left:16px;}
+html:not(.sm-wide):not(.sm-open) .sm{display:none;}
+html:not(.sm-wide):not(.sm-open) .sm-tab{display:block;}
+@media print{.sm,.sm-tab{display:none!important;}html.sm-wide body{padding-left:0;}}
+</style>
+</head><body>
 <header class="topnav">
   <div class="inner">
     <div class="brandstack"><a class="brand" href="index.html" title="システムプログラミングの資料一覧へ">第9週目 授業資料：Java でも壊れる（特別回）<span>システムプログラミング</span></a><a class="prev" href="第8週目_授業資料_境界を守るのは誰か.html">← 第8週目の資料</a></div>
@@ -1463,6 +1510,7 @@ window.LIVE_URL = "https://script.google.com/macros/s/AKfycbyG_TuzYIpIVzL8PoakG2
     if (!URL || !sid()) return;
     d.sid = sid(); d.pass = passIn ? passIn.value : '';
     d.ip = window.VIEWLOG_IP || '';   // アクセス元の IP（出口）。入口の部品（viewgate.js）が聞いたもの（2026-12-08、小板。以後の全資料）
+    d.seat = window.VIEWLOG_SEAT || '';   // このPCの IP（JM教室のシール）か「-1」（時間外の自習）。入口で入れたもの。座席の配置図に使う（2026-12-10）
     fetch(URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(d)})
       .then(function(x){ return x.json(); }).then(function(){ load(); }).catch(function(){});
   };
@@ -1484,6 +1532,7 @@ window.LIVE_URL = "https://script.google.com/macros/s/AKfycbyG_TuzYIpIVzL8PoakG2
     if (!sid()){ say(msg, 'いちばん上の欄に、自分の学籍番号を入れてください', false); if(sidIn) sidIn.focus(); return; }
     d.sid = sid(); d.pass = passIn ? passIn.value : '';
     d.ip = window.VIEWLOG_IP || '';   // アクセス元の IP（出口）。入口の部品（viewgate.js）が聞いたもの（2026-12-08、小板。以後の全資料）
+    d.seat = window.VIEWLOG_SEAT || '';   // このPCの IP（JM教室のシール）か「-1」（時間外の自習）。入口で入れたもの。座席の配置図に使う（2026-12-10）
     if (btn) btn.disabled = true;
     say(msg, '送っています…', true);
     fetch(URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(d)})
@@ -1626,6 +1675,7 @@ window.LIVE_URL = "https://script.google.com/macros/s/AKfycbyG_TuzYIpIVzL8PoakG2
       '<p>送った人 <b>' + r.r.n + '</b> 人。4・5 を選んだ人 <span class="bignum">' + (r.r.diff[3] + r.r.diff[4]) + '</span> 人</p>' +
       (r.r.pace ? '<h4 style="margin-top:10px;">進む速さ</h4>' + bars(r.r.pace) : '') +
       (r.r.short ? '<h4 style="margin-top:10px;">時間が足りなかった所</h4>' + bars(r.r.short) : ''))) + vnotes(r.notes));
+    if (window.sysSeats) window.sysSeats(r);   // 左の座席の配置図（seatmap.js）
     if (passIn) me.querySelector('.passrow').style.display = r.pass ? 'block' : 'none';
   }
   function load(){
@@ -1878,9 +1928,119 @@ window.LIVE_URL = "https://script.google.com/macros/s/AKfycbyG_TuzYIpIVzL8PoakG2
   };
 })();
 </script>
+<script>
+// ---- 座席（JM教室のPCの配置図。左の列）----
+// 2026-12-10、小板「Exp の座席ログシステムを第9週目にも」。tkoita/Exp の tools/manual/parts/seatmap.js を写し、Syspro 用に
+// 保存の名前（syspro-…）・関数の名前（window.sysSeats）・凡例（TA HELP なし。島の上は組）・LIVE の札の class（sm-live。資料の .live とぶつかる）だけ変えた。
+// 配置は tools/classroom/JM教室_PC配置.md（10 は教卓）。席の数字は、入口で入れた「このPCの IP」（172.28.8.N）の N。
+// 中身は送る欄のスクリプトが10秒ごとに読む集計（week09/live_java/Code.gs の doGet の seats）。その draw() が window.sysSeats(r) を呼ぶ。
+// ページに出すのは、席ごとの組・できた数（準備＋直せた課題。4 で頭打ち）・先生／TA か だけ（学籍番号は出さない）。
+(function(){
+  var H = document.documentElement;
+  function st(k, v){ try{ if (v === undefined) return localStorage.getItem(k) || ''; if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); }catch(e){ return ''; } }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+
+  // このページでは、右のタイムラインを閉じた状態から始める（開いたら、このページでは次も開いたまま）
+  var XK = 'syspro-wj-xf';
+  if (st(XK) !== 'open') H.classList.add('xf-closed');
+  try{ new MutationObserver(function(){ st(XK, H.classList.contains('xf-closed') ? 'closed' : 'open'); }).observe(H, {attributes:true, attributeFilter:['class']}); }catch(e){}
+
+  // 島（2×2 の4台）を上の段から左→右に。各島は [[左上, 右上], [左下, 右下]]
+  var ISL = [
+    [[[11,15],[12,16]], [[19,23],[20,24]], [[27,31],[28,32]], [[35,39],[36,40]]],
+    [[[13,17],[14,18]], [[21,25],[22,26]], [[29,33],[30,34]], [[37,41],[38,42]]],
+    [[[43,47],[44,48]], [[51,55],[52,56]], [[59,63],[60,64]], [[67,71],[68,72]]],
+    [[[45,49],[46,50]], [[53,57],[54,58]], [[61,65],[62,66]], [[69,73],[70,74]]]
+  ];
+  var box = document.createElement('aside'); box.className = 'sm'; box.setAttribute('aria-label', '座席（JM教室）');
+  var g = '';
+  ISL.forEach(function(row){ row.forEach(function(isl){
+    g += '<div class="sm-isl"><div class="il"></div><div class="cs">';
+    isl.forEach(function(p){ p.forEach(function(o){ g += '<div class="sm-c1" data-o="' + o + '">' + o + '</div>'; }); });
+    g += '</div></div>';
+  }); });
+  box.innerHTML = '<div class="sm-hd"><b>座席</b><span class="sm-c">読み込み中…</span><span class="sm-live">LIVE</span>'
+    + '<button type="button" class="x" title="閉じる" aria-label="閉じる">×</button></div>'
+    + '<div class="sm-bd"><div class="sm-desk" data-o="10">教卓<b>10</b></div><div class="sm-grid">' + g + '</div>'
+    + '<div class="sm-lg"><span><i></i>空き</span><span><i class="g"></i>できた課題が多いほど濃い</span><span><i class="t"></i>先生・TA</span><span><i class="m"></i>あなたの席</span></div></div>'
+    + '<div class="sm-ft">数字は PC のシールの番号（IP アドレスの最後の数字）。島の上は組（下1桁が偶数＝組A・奇数＝組B）。入口で入れた番号で出ます。<span class="tm"></span></div>';
+  var tab = document.createElement('button'); tab.type = 'button'; tab.className = 'sm-tab'; tab.innerHTML = '座席<span class="hp"></span>';
+  var cnt = box.querySelector('.sm-c'), tm = box.querySelector('.tm'), hp = tab.querySelector('.hp');
+
+  function wide(){ return window.innerWidth >= 1220; }
+  function layout(){
+    H.classList.toggle('sm-wide', wide());
+    // ヘッダと TA の帯（TA の番号で開いたとき）の下から始める。重ねると上の島が隠れる（2026-12-10、小板さん「見えにくい」）
+    var top = 12, bot = window.innerHeight - 12;
+    ['.topnav', '.tabar'].forEach(function(q){
+      var e = document.querySelector(q); if (!e || e.hidden) return; var r = e.getBoundingClientRect();
+      if (r.height && r.top < window.innerHeight / 2) top = Math.max(top, r.bottom + 8);
+    });
+    // 左下の札（学籍番号・マスコットのスイッチ）とフッターの上で止める
+    document.querySelectorAll('.vg-badge, .vg-badge > *, footer.nislab-foot, [role=switch]').forEach(function(e){
+      var r = e.getBoundingClientRect();
+      if (r.height && r.left < 320 && r.top > window.innerHeight / 2) bot = Math.min(bot, r.top - 8);
+    });
+    box.style.top = top + 'px'; box.style.maxHeight = Math.max(160, bot - top) + 'px';
+  }
+  function setShown(on){
+    if (wide()){ H.classList.toggle('sm-closed', !on); st('syspro-sm-closed', on ? null : '1'); }
+    else H.classList.toggle('sm-open', on);
+    layout();
+  }
+  box.querySelector('.x').onclick = function(){ setShown(false); };
+  tab.onclick = function(){ setShown(true); };
+
+  function mySeat(){ var t = String(window.VIEWLOG_SEAT || '').trim(); var m = t.match(/(?:^|\.)(\d{1,3})$/); return m && t !== '-1' ? parseInt(m[1], 10) : 0; }
+
+  window.sysSeats = function(r){
+    var cells = {}; box.querySelectorAll('[data-o]').forEach(function(c){ cells[c.getAttribute('data-o')] = c; });
+    var me = mySeat();
+    if (!r || !r.seats){
+      cnt.textContent = r ? '座席はまだ届いていません' : 'まだ準備中です';
+      Object.keys(cells).forEach(function(o){ cells[o].classList.toggle('s-mine', +o === me); });
+      return;
+    }
+    var by = {}, N = r.stepsN || 4, n = 0, help = 0;
+    r.seats.forEach(function(s){ by[s.o] = s; if (!s.ta) n++; if (s.help) help++; });
+    Object.keys(cells).forEach(function(o){
+      var c = cells[o], s = by[o], desk = c.classList.contains('sm-desk');
+      if (desk){ c.classList.toggle('s-on', !!s); c.title = s ? '教卓（10）' : ''; return; }
+      c.className = 'sm-c1'; c.innerHTML = o;
+      if (s){
+        var lv = !s.n ? 0 : Math.min(4, Math.max(1, Math.ceil(s.n / N * 4)));
+        c.classList.add('s-on', s.help ? 's-help' : (s.ta ? 's-ta' : 's-l' + lv));
+        if (s.k > 1) c.innerHTML = o + '<span class="s-k">' + s.k + '</span>';
+        c.title = o + '番' + (s.ta ? '　先生・TA' : (s.team ? '　' + s.team : '')) + '　できた ' + s.n + '／' + N + (s.help ? '　TA を呼んでいます' : '') + (s.k > 1 ? '　この席を ' + s.k + ' 人が入れています' : '');
+      } else c.title = o + '番　空き';
+      if (+o === me) c.classList.add('s-mine');
+    });
+    box.querySelectorAll('.sm-isl').forEach(function(isl){
+      var t = {};
+      isl.querySelectorAll('[data-o]').forEach(function(c){ var s = by[c.getAttribute('data-o')]; if (s && s.team) t[s.team] = 1; });
+      isl.querySelector('.il').textContent = Object.keys(t).sort().join('・');
+    });
+    cnt.innerHTML = '着席 <b>' + n + '</b> 人' + (help ? '　<b style="color:#dc2626">HELP ' + help + '</b>' : '');
+    hp.textContent = help ? String(help) : '';
+    tm.textContent = r.time ? '　更新 ' + r.time : '';
+  };
+
+  function start(){
+    document.body.appendChild(box); document.body.appendChild(tab);
+    if (st('syspro-sm-closed')) H.classList.add('sm-closed');
+    layout();
+    if (!window.LIVE_URL) window.sysSeats(null);
+    window.addEventListener('resize', layout); window.addEventListener('scroll', layout, {passive:true});
+    try{ var ro = new ResizeObserver(layout); ['.topnav', '.tabar'].forEach(function(q){ var e = document.querySelector(q); if (e) ro.observe(e); }); }catch(e){}
+    try{ var tb = document.querySelector('.tabar'); if (tb) new MutationObserver(layout).observe(tb, {attributes:true, attributeFilter:['hidden']}); }catch(e){}
+    setInterval(layout, 2000);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+</script>
 <!-- sitefooter:start -->
 <style>.nislab-foot-sp{height:44px}footer.nislab-foot{position:fixed;left:0;right:0;bottom:0;z-index:70;box-sizing:border-box;margin:0;padding:0 16px;max-width:none;background:rgba(220,226,233,.95);backdrop-filter:saturate(150%) blur(10px);-webkit-backdrop-filter:saturate(150%) blur(10px);border-top:1px solid #c2cbd6;font:700 12.5px/1 system-ui,-apple-system,'Segoe UI','Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic UI',Meiryo,sans-serif;color:#52606d}footer.nislab-foot .nf-in{height:34px;display:flex;align-items:center;justify-content:center;gap:0;white-space:nowrap;overflow:hidden}footer.nislab-foot a{color:#1f5fa8;text-decoration:none}footer.nislab-foot a:hover{text-decoration:underline}footer.nislab-foot .sep{margin:0 .8em;color:#9aa5b1;font-weight:400}footer.nislab-foot .nf-upd{font-weight:400;color:#52606d}footer.nislab-foot .nf-upd b{font-weight:700;font-variant-numeric:tabular-nums}@media (max-width:560px){footer.nislab-foot .nf-mail{display:none}footer.nislab-foot .sep2{display:none}footer.nislab-foot{font-size:11px;padding:0 8px}footer.nislab-foot .sep{margin:0 .5em}}@media print{footer.nislab-foot{position:static;background:none;border-top:1px solid #ccc}.nislab-foot-sp{display:none}}</style>
-<div class="nislab-foot-sp" aria-hidden="true"></div><footer class="nislab-foot"><div class="nf-in"><a href="https://nisk.doshisha.ac.jp/" target="_blank" rel="noopener">NISLab (Koita &amp; Kohiga)</a><span class="sep">＋</span><a href="https://zenn.dev/p/nislab" target="_blank" rel="noopener">Zenn</a><span class="sep sep2">｜</span><span class="nf-mail">Koita (<a href="mailto:tkoita@mail.doshisha.ac.jp">tkoita@mail.doshisha.ac.jp</a>)</span><span class="sep">｜</span><span class="nf-upd" title="このページを最後に直した日時">最終更新 <b>2026-12-10 05:33</b></span></div></footer>
+<div class="nislab-foot-sp" aria-hidden="true"></div><footer class="nislab-foot"><div class="nf-in"><a href="https://nisk.doshisha.ac.jp/" target="_blank" rel="noopener">NISLab (Koita &amp; Kohiga)</a><span class="sep">＋</span><a href="https://zenn.dev/p/nislab" target="_blank" rel="noopener">Zenn</a><span class="sep sep2">｜</span><span class="nf-mail">Koita (<a href="mailto:tkoita@mail.doshisha.ac.jp">tkoita@mail.doshisha.ac.jp</a>)</span><span class="sep">｜</span><span class="nf-upd" title="このページを最後に直した日時">最終更新 <b>2026-12-10 19:25</b></span></div></footer>
 <script>(function(){
 var f=document.querySelector('footer.nislab-foot');if(!f)return;
 try{var t=document.querySelector('.topnav,header');if(t){var c=getComputedStyle(t);
