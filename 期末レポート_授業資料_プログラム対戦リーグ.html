@@ -567,6 +567,12 @@ html:not(.sm-wide):not(.sm-open) .sm-tab{display:block;}
 .lgt tr.mine td{background:#FFF7E0;font-weight:700;}
 .lgt tr.smp td{color:#64748b;background:#f8fafc;}
 .lgt tr.vs td{white-space:normal;background:#f4f6f9;}
+.lgt tr.gst td{color:#94a3b8;height:33px;}
+.gst i{display:inline-block;height:11px;max-width:100%;border-radius:6px;background:#dbe2ea;vertical-align:middle;}
+.lgt tr.gst td.a span{background:#e6f1ef;}
+.lgcard.gst{background:#fbf7ec;border:1px dashed #dccb9f;color:#a89f88;}
+.lgcard.gst i{background:#e9e0c8;}
+.lgsil{margin:6px 10px 8px;}
 .lgv{display:inline-block;margin:2px 6px 2px 0;padding:2px 8px;border-radius:5px;font-size:12px;background:#e5e9ef;color:#334155;}
 .lgv.w{background:#CDEBE6;color:#0A4A42;}.lgv.l{background:#FAE5DD;color:#8C2D12;}
 .lgfeed ul{list-style:none;margin:6px 0 0;padding:0;max-height:190px;overflow:auto;font-size:12.8px;line-height:1.9;}
@@ -2032,16 +2038,25 @@ window.LIVE_URL = "";
     return v.slice().sort(function(a, b){ return a[1] - b[1]; }).map(function(x){ return '<span class="lgv ' + (x[1] > x[2] ? 'w' : x[1] < x[2] ? 'l' : 'd') + '"><b>' + esc(x[0]) + '</b> ' + x[1] + ' - ' + x[2] + '</span>'; }).join('')
       + '<p class="hint">左が ' + esc(no) + ' の点。点の低い相手から並べています。緑＝勝ち、灰色＝引き分け、赤＝負け。</p>';
   }
+  // 結果のシルエット：順位が出る前から、結果の形をうっすら見せる。中身のない帯だけで、うその点や名前は書かない（2026-12-25、小板）
+  var HEAD = '<table class="lgt"><thead><tr><th>順位</th><th>番号</th><th>作戦</th><th>平均点</th><th>参加</th></tr></thead><tbody>', GHOST = 8;
+  function ghost(from){
+    var h = ''; for (var i = from; i < GHOST; i++) h += '<tr class="gst" aria-hidden="true"><td>' + (i + 1) + '</td><td><i style="width:30px"></i></td><td class="s"><i style="width:' + [72, 54, 83, 61, 46, 76, 58, 67][i] + '%"></i></td><td class="a"><span style="width:' + (92 - i * 7) + '%"></span></td><td><i style="width:38px"></i></td></tr>';
+    return h;
+  }
   function draw(){
-    if (!L){ q('.lgme').innerHTML = '<p class="hint">' + (URL ? '読んでいます…' : 'まだ準備中です（先生がこの欄を使えるようにします）') + '</p>'; return; }
+    if (!L){
+      q('.lgme').innerHTML = '<p class="hint">' + (URL ? '読んでいます…' : 'まだ準備中です（先生がこの欄を使えるようにします）') + '</p><div class="lgcard gst" aria-hidden="true"><span>あなた <i style="width:34px"></i></span><span><b class="big">？</b>位</span><span>平均 <i style="width:44px"></i>点</span><span>早さ <i style="width:22px"></i>点</span></div>';
+      q('.lgtable').innerHTML = HEAD + ghost(0) + '</tbody></table>'; return;
+    }
     var me = mine(), ps = L.rows.filter(function(x){ return !x.x; }), my = ps.filter(function(x){ return x.no === me; })[0], mx = L.rows.reduce(function(a, x){ return Math.max(a, x.avg); }, 1);
     q('.lgend').textContent = (L.closed ? '（締め切りました。これが最終結果です）' : '（' + ps.length + '人が参加中' + (L.end ? '・締切 ' + L.end : '') + '）');
     q('.lgme').innerHTML = my ? '<div class="lgcard"><span>あなた <b>' + esc(my.no) + '</b></span><span><b class="big">' + my.rank + '</b>位 ／ ' + ps.length + '人</span><span>平均 <b>' + my.avg.toFixed(1) + '</b>点</span><span>早さ <b>' + my.e + '</b>点</span></div>'
       : L.closed ? '' : '<div class="lgcard"><span>あなたはまだ参加していません。<a href="#send"><b>コードを送る</b></a>と、すぐに順位が付きます。</span>' + (L.end ? '<span>きょう参加すると、早さ <b>' + L.today + '</b>点</span>' : '') + '</div>';
-    q('.lgtable').innerHTML = '<table class="lgt"><thead><tr><th>順位</th><th>番号</th><th>作戦</th><th>平均点</th><th>参加</th></tr></thead><tbody>' + L.rows.map(function(x){
+    q('.lgtable').innerHTML = HEAD + L.rows.map(function(x){
       return '<tr class="' + (x.x ? 'smp' : x.no === me ? 'mine' : '') + '"><td>' + (x.x ? '見本' : x.rank) + '</td><td><button type="button" data-no="' + esc(x.no) + '" aria-expanded="' + (OPEN === x.no) + '">' + esc(x.no) + '</button></td><td class="s">' + esc(x.s) + (x.v > 1 ? '<i>' + x.v + '回目</i>' : '') + '</td><td class="a"><span style="width:' + (x.avg / mx * 100).toFixed(1) + '%"></span><b>' + x.avg.toFixed(1) + '</b></td><td>' + esc(x.j) + '</td></tr>'
         + (OPEN === x.no ? '<tr class="vs"><td colspan="5">' + vs(x.no) + '</td></tr>' : '');
-    }).join('') + '</tbody></table>';
+    }).join('') + (L.closed ? '' : ghost(ps.length)) + '</tbody></table>' + (!L.closed && ps.length < GHOST ? '<p class="hint lgsil">うすい所は、これから参加する人の席です。コードが送られるたびに、本物の結果に変わります。</p>' : '');
     q('.lgfeed').innerHTML = L.feed.length ? '<ul>' + L.feed.map(function(f){ return '<li><span>' + esc(f.t) + '</span> <b>' + esc(f.no) + '</b> ' + (f.was ? 'が直した（' + f.v + '回目）' + f.was + '位 → ' : 'が参加 → ') + '<b>' + f.rank + '位</b>（' + f.n + '人中）</li>'; }).join('') + '</ul>' : '<p class="hint">まだ動きはありません。</p>';
   }
   function one(no){ fetch(URL + '?what=league&no=' + encodeURIComponent(no)).then(function(x){ return x.json(); }).then(function(r){ if (r.ok){ VS[no] = r.vs; if (OPEN === no) draw(); } }).catch(function(){}); }
