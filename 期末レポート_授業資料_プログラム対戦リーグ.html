@@ -597,7 +597,252 @@ html:not(.sm-wide):not(.sm-open) .sm-tab{display:block;}
 .story .slot button{border-style:dashed;text-align:left;font-family:inherit;}
 .story .in{margin-left:1.6em;}
 @media print{.story video,.story canvas{display:none;}}
+/* 「配色」のボタンの分だけ，ヘッダのリンクを詰める（切れないように） */
+@media (min-width:900px){.topnav .links{gap:0;}.topnav .links a{padding-left:3.5px;padding-right:3.5px;font-size:12px;}}
 </style>
+<!-- colormenu:start -->
+<script>/* ============================================================================
+ * colormenu.js — 資料の配色を，学生が5つから選べるメニュー（全科目共通の部品．2026-12-25，小板）
+ * ----------------------------------------------------------------------------
+ *  ・標準（今までの色）／クリーム／ミント／ラベンダー／ナイト
+ *  ・選んだ配色は，そのブラウザの localStorage（koita-color）に残る．同じサイトのほかの資料にも効く
+ *  ・ページの CSS を読んで，選んだ配色の上書きを <style id="cm-over"> に作る．もとの CSS は変えない
+ *  ・赤＝注意，黄＝補足，緑＝確認 などの「意味のある色」は変えない（ナイトでは明るさだけ反転する）
+ *  ・図（svg・画像）の色も変えない（ナイトの svg は明暗だけ反転し，色合いは残す）
+ *  ・印刷は，どれを選んでいても標準の色になる
+ *  ・確認用：URL の ?color=mint のように書くと，その配色で開く（記憶はしない）
+ *  色を足す・直すときは，下の T だけを直す
+ * ========================================================================== */
+(function () {
+  'use strict';
+  if (window.koitaColor) return;
+  // h・c＝灰色に混ぜる色合いと強さ，paper＝用紙，bg＝用紙の外，a＝メイン，ad＝濃いメイン，al＝淡い地，ab＝淡い枠
+  var T = {
+    std:      { n: '標準',       bg: '#dce2e9', paper: '#ffffff', a: '#0f766e' },
+    cream:    { n: 'クリーム',   bg: '#e9dfcc', paper: '#fdf9f1', a: '#6f4224', ad: '#4e2d17', al: '#f3e8d8', ab: '#c5a98f', h: 75,  c: .022 },
+    mint:     { n: 'ミント',     bg: '#c5e9d9', paper: '#fbfffd', a: '#087350', ad: '#05503a', al: '#dcf5ea', ab: '#84b9a8', h: 168, c: .024 },
+    lavender: { n: 'ラベンダー', bg: '#e4dcfb', paper: '#fefdff', a: '#5a2fb8', ad: '#3f1f85', al: '#ece6ff', ab: '#ac97dc', h: 295, c: .026 },
+    night:    { n: 'ナイト',     bg: '#0b1424', paper: '#16233c', a: '#69a9e4', ad: '#a9cff3', al: '#1f3355', ab: '#4e7faf', h: 262, c: .035, dark: 1 }
+  };
+  var KEYS = Object.keys(T), KEY = 'koita-color', root = document.documentElement, cur = 'std', forced = null;
+  var q = (location.search.match(/[?&]color=([a-z]+)/) || [])[1];
+  if (q && T[q]) forced = q;
+  function saved() { try { var v = localStorage.getItem(KEY); return T[v] ? v : 'std'; } catch (e) { return 'std'; } }
+
+  /* ---- 色の計算（OKLCH）---- */
+  function lin(v) { v /= 255; return v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }
+  function gam(v) { v = v <= .0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - .055; return Math.round(Math.min(1, Math.max(0, v)) * 255); }
+  function toLch(r, g, b) {
+    r = lin(r); g = lin(g); b = lin(b);
+    var l = Math.cbrt(.4122214708 * r + .5363325363 * g + .0514459929 * b), m = Math.cbrt(.2119034982 * r + .6806995451 * g + .1073969566 * b), s = Math.cbrt(.0883024619 * r + .2817188376 * g + .6299787005 * b);
+    var A = 1.9779984951 * l - 2.428592205 * m + .4505937099 * s, B = .0259040371 * l + .7827717662 * m - .808675766 * s;
+    return [.2104542553 * l + .793617785 * m - .0040720468 * s, Math.hypot(A, B), Math.atan2(B, A)];
+  }
+  function rgb(L, C, H, al) {
+    var A = C * Math.cos(H), B = C * Math.sin(H);
+    var l = Math.pow(L + .3963377774 * A + .2158037573 * B, 3), m = Math.pow(L - .1055613458 * A - .0638541728 * B, 3), s = Math.pow(L - .0894841775 * A - 1.291485548 * B, 3);
+    return 'rgba(' + [gam(4.0767416621 * l - 3.3077115913 * m + .2309699292 * s), gam(-1.2684380046 * l + 2.6097574011 * m - .3413193965 * s), gam(-.0041960863 * l - .7034186147 * m + 1.707614701 * s), al].join(',') + ')';
+  }
+  function hex(h) { h = h.slice(1); if (h.length < 6) h = h.replace(/./g, '$&$&'); var a = [0, 2, 4].map(function (i) { return parseInt(h.substr(i, 2), 16); }); a.push(h.length > 6 ? parseInt(h.substr(6, 2), 16) / 255 : 1); return a; }
+  function parse(s) {
+    if (s[0] === '#') return hex(s);
+    if (s === 'white') return [255, 255, 255, 1];
+    if (s === 'black') return [0, 0, 0, 1];
+    var n = s.match(/[\d.]+%?/g).map(function (x) { return /%$/.test(x) ? parseFloat(x) / 100 : +x; });
+    if (n.length < 4) n.push(1);
+    return n;
+  }
+  function map(s, t, shadow) {
+    var p = parse(s), x = toLch(p[0], p[1], p[2]), L = x[0], C = x[1], H = x[2], gray = C < .055, th = t.h * Math.PI / 180;
+    if (shadow) return s;
+    if (t.dark) {
+      if (p[3] > .05 && p[3] < .9 && L < .45) return s;                 // 画面をおおう半透明の暗い幕は，そのまま
+      if (L > .993 && gray) { var w = hex(t.paper); return 'rgba(' + w[0] + ',' + w[1] + ',' + w[2] + ',' + p[3] + ')'; }
+      var nl = Math.min(.96, Math.max(.25, 1.13 - .875 * L));
+      return gray ? rgb(nl, t.c * (nl > .7 ? .5 : 1), th, p[3]) : rgb(nl, Math.min(C, nl < .4 ? .07 : .15), H, p[3]);
+    }
+    if (!gray) return s;
+    if (L > .993) { var v = hex(t.paper); return 'rgba(' + v[0] + ',' + v[1] + ',' + v[2] + ',' + p[3] + ')'; }
+    return rgb(L, t.c, th, p[3]);
+  }
+  var COL = /#[0-9a-fA-F]{3,8}\b|rgba?\([^()]*\)|\bwhite\b|\bblack\b/g;
+  var ACC = { '--accent': 'a', '--accent-deep': 'ad', '--accentbg': 'al', '--accentbd': 'ab' };
+
+  // 宣言の並びを「;」で分ける（括弧と引用符の中は分けない）
+  function decls(css) {
+    var out = [], d = 0, qt = '', b = '';
+    for (var i = 0; i < css.length; i++) {
+      var ch = css[i];
+      if (qt) { if (ch === qt) qt = ''; } else if (ch === '"' || ch === "'") qt = ch; else if (ch === '(') d++; else if (ch === ')') d--;
+      if (ch === ';' && !d && !qt) { out.push(b); b = ''; } else b += ch;
+    }
+    if (b.trim()) out.push(b);
+    return out.map(function (x) { var k = x.indexOf(':'); return [x.slice(0, k).trim(), x.slice(k + 1).trim()]; });
+  }
+  function conv(css, t, imp) {
+    var s = '';
+    decls(css).forEach(function (d) {
+      var k = d[0], v = d[1], r;
+      if (!k || /url\(/i.test(v)) return;
+      if (ACC[k]) r = t[ACC[k]];
+      else if (/shadow|filter/.test(k)) return;
+      else if (v.search(COL) < 0) return;
+      else r = v.replace(COL, function (c) { return map(c, t); });
+      if (imp && !/!important/.test(r)) r += ' !important';
+      s += k + ':' + r + ';';
+    });
+    return s;
+  }
+
+  /* ---- もとの CSS から上書きを作る ---- */
+  var SKIP = '.cm-btn,.cm-btn *,.cm-pop,.cm-pop *,svg,svg *';
+  function first(sel) { try { return document.querySelector(sel.replace(/::?(before|after|hover|focus-visible|focus|active|disabled|checked|placeholder|marker|selection|-webkit-[\w-]+)(\([^)]*\))?/g, '') || '*'); } catch (e) { return null; } }
+  function pre(sel) {
+    return sel.split(/,(?![^(\[]*[)\]])/).map(function (s) {
+      s = s.trim();
+      if (/^(:root|html)/.test(s)) return s.replace(/^(:root|html)/, '$1[data-color]');
+      return 'html[data-color] ' + s;
+    }).join(',');
+  }
+  var dark = [];
+  function block(r) {                       // ターミナルなど，はじめから暗い地の囲み
+    var m = /(^|;)\s*background(-color)?:\s*(#[0-9a-fA-F]{3,8}|rgb\([^)]*\))/.exec(r.style.cssText);
+    if (!m) return;
+    var p = parse(m[3]), x = toLch(p[0], p[1], p[2]);
+    if (x[0] > .4 || /:(hover|before|after)/.test(r.selectorText)) return;
+    var e = first(r.selectorText);
+    if (e && !e.closest('svg') && (e.tagName === 'PRE' || e.offsetHeight > 70)) dark.push(r.selectorText);
+  }
+  function walk(rules, t, fn) {
+    var s = '';
+    for (var i = 0; i < rules.length; i++) {
+      var r = rules[i];
+      if (r.type === 1) s += fn(r, t);
+      else if (r.type === 4 && !/print/.test(r.media.mediaText)) { var x = walk(r.cssRules, t, fn); if (x) s += '@media ' + r.media.mediaText + '{' + x + '}'; }
+      else if (r.type === 12) { var y = walk(r.cssRules, t, fn); if (y) s += '@supports ' + r.conditionText + '{' + y + '}'; }
+    }
+    return s;
+  }
+  function rule(r, t) {
+    var sel = r.selectorText;
+    if (/^\.cm-/.test(sel)) return '';
+    var e = first(sel);
+    if (e && e.closest('svg')) return '';
+    if (t.dark && dark.length && e && e.closest(dark.join(','))) return '';
+    if (t.dark && /^pre[^,]*::?before/.test(sel) && /background[^;]*(#323f4b|rgb\(50, 63, 75\))/.test(r.style.cssText)) return '';   // ターミナルの見出し
+    var d = conv(r.style.cssText, t);
+    return d ? pre(sel) + '{' + d + '}' : '';
+  }
+  function base(t) {
+    var H = 'html[data-color]', s = H + '{background:' + t.bg + ';color-scheme:' + (t.dark ? 'dark' : 'light') + '}' +
+      H + ':not(.has-bgphoto) body{background:' + t.bg + '}' +
+      H + ' body{color:' + (t.dark ? '#e6ebf3' : 'inherit') + '}' +
+      H + ' .sheet{--accent:' + t.a + ';--accent-deep:' + t.ad + ';--accentbg:' + t.al + ';--accentbd:' + t.ab + ';border-top-color:' + t.a + '}' +
+      H + ' footer.nislab-foot,' + H + ' .topnav{background:' + t.bg + 'f2!important;border-color:' + t.ab + '!important}' +
+      H + ' .topnav .links a.on{background:' + t.a + ';color:' + t.paper + '}' +
+      H + ' .bgphoto{background-color:' + t.bg + '}' + H + ' .bgphoto:after{background:' + t.bg + (t.dark ? 'd9' : '8c') + '!important}';
+    if (t.dark) s += H + ' svg:not(.cm-ic):not(.kg){filter:invert(1) hue-rotate(180deg)}' + H + ' svg svg{filter:none!important}' +
+      H + ' svg{color:#1f2933}' + H + ' img{background:#fff}' + H + ' input,' + H + ' textarea,' + H + ' select{background-color:#0f1a2e;color:#e6ebf3}' +
+      H + ' a:not([class]):not(nav a){color:#8fc1f0}';
+    return s;
+  }
+  var over = null, busy = 0;
+  function build() {
+    clearTimeout(busy); busy = 0;
+    var t = T[cur];
+    if (!over) { over = document.createElement('style'); over.id = 'cm-over'; }
+    if (cur === 'std') { root.removeAttribute('data-color'); over.textContent = ''; return; }
+    var sheets = [].filter.call(document.styleSheets, function (x) { return x.ownerNode && x.ownerNode.id !== 'cm-over' && x.ownerNode.id !== 'cm-ui' && !/print/.test(x.media.mediaText); });
+    function each(fn) { return sheets.map(function (x) { try { return walk(x.cssRules, t, fn); } catch (e) { return ''; } }).join(''); }
+    dark = [];
+    if (t.dark && document.body) each(function (r) { block(r); return ''; });
+    var css = base(t) + each(rule), n = 0;
+    // style="…" に直接書いた色
+    if (document.body) document.querySelectorAll('[style]').forEach(function (e) {
+      if (e.matches(SKIP) || e.matches('footer.nislab-foot,.bgphoto') || (dark.length && e.closest(dark.join(',')))) return;
+      var d = conv(e.getAttribute('style'), t, 1);
+      if (d) { e.setAttribute('data-cm', ++n); css += 'html[data-color] [data-cm="' + n + '"]{' + d + '}'; }
+    });
+    over.textContent = '@media screen{' + css + '}';
+    (document.body || document.head).appendChild(over);
+    root.setAttribute('data-color', cur);
+  }
+  function later() { if (!busy && cur !== 'std') busy = setTimeout(build, 150); }
+
+  /* ---- メニュー ---- */
+  var UI = '.cm-btn{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 11px;border:1.5px solid #64748b;border-radius:18px;background:#fff;color:#1f2933;font:700 13px/1 system-ui,"Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif;cursor:pointer;white-space:nowrap}' +
+    '.cm-btn.cm-float{position:fixed;top:10px;right:12px;z-index:90;box-shadow:0 2px 8px rgba(0,0,0,.18)}' +
+    '.cm-ic{display:block;width:16px;height:16px;border-radius:50%;border:1px solid #64748b}' +
+    '.cm-pop{position:fixed;z-index:200;width:270px;max-width:calc(100vw - 16px);padding:12px;border:1px solid #94a3b8;border-radius:12px;background:#fff;color:#1f2933;box-shadow:0 12px 34px rgba(0,0,0,.28);font:14px/1.5 system-ui,"Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif}' +
+    '.cm-pop[hidden]{display:none}.cm-pop b{display:block;margin:0 0 6px;font-size:14px}' +
+    '.cm-pop button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin:4px 0 0;padding:4px 10px;border:2px solid transparent;border-radius:9px;background:#f1f5f9;color:#1f2933;font:700 14px/1 inherit;font-family:inherit;text-align:left;cursor:pointer}' +
+    '.cm-pop button:hover{background:#e2e8f0}.cm-pop button[aria-checked=true]{border-color:#1f2933;background:#fff}.cm-pop button[aria-checked=true]::after{content:"\\2713  使用中";margin-left:auto;font-size:12px}' +
+    '.cm-sw{display:flex;width:54px;height:28px;border:1px solid #64748b;border-radius:6px;overflow:hidden}.cm-sw i{flex:1}' +
+    '.cm-pop p{margin:9px 0 0;font-size:12px;color:#475569}' +
+    '.cm-btn:focus-visible,.cm-pop button:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}' +
+    '@media (max-width:640px){.topnav .cm-btn{padding:0 9px}.topnav .cm-btn span{display:none}}@media print{.cm-btn,.cm-pop{display:none!important}}';
+  var btn, pop;
+  function paint() {
+    if (!btn) return;
+    btn.firstChild.style.background = 'linear-gradient(135deg,' + T[cur].paper + ' 50%,' + T[cur].a + ' 50%)';
+    btn.setAttribute('aria-label', '配色を選ぶ（いまは' + T[cur].n + '）');
+    pop.querySelectorAll('button').forEach(function (b) { var on = b.value === cur; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; });
+  }
+  function set(k, keep) {
+    if (!T[k]) return;
+    cur = k; if (keep) { try { localStorage.setItem(KEY, k); } catch (e) {} }
+    build(); paint();
+  }
+  function open(on) {
+    pop.hidden = !on; btn.setAttribute('aria-expanded', on);
+    if (!on) return;
+    var r = btn.getBoundingClientRect();
+    pop.style.top = Math.max(8, Math.min(r.bottom + 8, innerHeight - pop.offsetHeight - 8)) + 'px';
+    pop.style.left = Math.max(8, Math.min(r.right - pop.offsetWidth, innerWidth - pop.offsetWidth - 8)) + 'px';
+    pop.querySelector('[aria-checked=true]').focus();
+  }
+  function ui() {
+    var st = document.createElement('style'); st.id = 'cm-ui'; st.textContent = UI; document.head.appendChild(st);
+    btn = document.createElement('button'); btn.type = 'button'; btn.className = 'cm-btn'; btn.setAttribute('aria-haspopup', 'true'); btn.setAttribute('aria-expanded', 'false');
+    btn.innerHTML = '<i class="cm-ic"></i><span>配色</span>';
+    var nav = document.querySelector('.topnav .inner');
+    if (nav) nav.appendChild(btn); else { btn.className += ' cm-float'; document.body.appendChild(btn); }
+    pop = document.createElement('div'); pop.className = 'cm-pop'; pop.hidden = true; pop.setAttribute('role', 'radiogroup'); pop.setAttribute('aria-label', '配色');
+    pop.innerHTML = '<b>読みやすい配色を選ぶ</b>' + KEYS.map(function (k) {
+      var t = T[k];
+      return '<button type="button" role="radio" value="' + k + '"><span class="cm-sw"><i style="background:' + t.bg + '"></i><i style="background:' + t.paper + '"></i><i style="background:' + t.a + '"></i></span>' + t.n + '</button>';
+    }).join('') + '<p>このブラウザに残り，ほかの回の資料にも使われます．印刷は標準の色になります．</p>';
+    document.body.appendChild(pop);
+    btn.addEventListener('click', function (e) { e.stopPropagation(); open(pop.hidden); });
+    pop.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { forced = null; set(b.value, true); b.focus(); } });
+    pop.addEventListener('keydown', function (e) {
+      var d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+      if (d) { e.preventDefault(); var k = KEYS[(KEYS.indexOf(cur) + d + KEYS.length) % KEYS.length]; set(k, true); pop.querySelector('[value=' + k + ']').focus(); }
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !pop.hidden) { open(false); btn.focus(); } });
+    document.addEventListener('click', function (e) { if (!pop.hidden && !pop.contains(e.target)) open(false); });
+    paint();
+  }
+
+  cur = forced || saved();
+  if (cur !== 'std') { root.style.background = T[cur].bg; build(); }      // 読み込み中に白く光らないように
+  function start() {
+    root.style.background = '';
+    ui(); build();
+    // あとから作られる欄や <style> にも効かせる
+    new MutationObserver(function (ms) {
+      for (var i = 0; i < ms.length; i++) for (var j = 0; j < ms[i].addedNodes.length; j++) {
+        var n = ms[i].addedNodes[j];
+        if (n.nodeType === 1 && n !== over && (n.tagName === 'STYLE' || (n.querySelector && n.querySelector('style,[style*="#"],[style*="rgb"]')))) return later();
+      }
+    }).observe(root, { childList: true, subtree: true });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  addEventListener('storage', function (e) { if (e.key === KEY && !forced) { cur = saved(); build(); paint(); } });
+  window.koitaColor = { set: set, get: function () { return cur; } };
+})();
+</script>
+<!-- colormenu:end -->
 </head><body>
 <header class="topnav">
   <div class="inner">
@@ -2005,7 +2250,7 @@ new IntersectionObserver(function(es){ var v = es[es.length - 1].isIntersecting;
 </script>
 <!-- sitefooter:start -->
 <style>.nislab-foot-sp{height:44px}footer.nislab-foot{position:fixed;left:0;right:0;bottom:0;z-index:70;box-sizing:border-box;margin:0;padding:0 16px;max-width:none;background:rgba(220,226,233,.95);backdrop-filter:saturate(150%) blur(10px);-webkit-backdrop-filter:saturate(150%) blur(10px);border-top:1px solid #c2cbd6;font:700 12.5px/1 system-ui,-apple-system,'Segoe UI','Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic UI',Meiryo,sans-serif;color:#52606d}footer.nislab-foot .nf-in{height:34px;display:flex;align-items:center;justify-content:center;gap:0;white-space:nowrap;overflow:hidden}footer.nislab-foot a{color:#1f5fa8;text-decoration:none}footer.nislab-foot a:hover{text-decoration:underline}footer.nislab-foot .sep{margin:0 .8em;color:#9aa5b1;font-weight:400}footer.nislab-foot .nf-upd{font-weight:400;color:#52606d}footer.nislab-foot .nf-upd b{font-weight:700;font-variant-numeric:tabular-nums}@media (max-width:560px){footer.nislab-foot .nf-mail{display:none}footer.nislab-foot .sep2{display:none}footer.nislab-foot{font-size:11px;padding:0 8px}footer.nislab-foot .sep{margin:0 .5em}}@media print{footer.nislab-foot{position:static;background:none;border-top:1px solid #ccc}.nislab-foot-sp{display:none}}</style>
-<div class="nislab-foot-sp" aria-hidden="true"></div><footer class="nislab-foot"><div class="nf-in"><a href="https://nisk.doshisha.ac.jp/" target="_blank" rel="noopener">NISLab (Koita &amp; Kohiga)</a><span class="sep">＋</span><a href="https://zenn.dev/p/nislab" target="_blank" rel="noopener">Zenn</a><span class="sep sep2">｜</span><span class="nf-mail">Koita (<a href="mailto:tkoita@mail.doshisha.ac.jp">tkoita@mail.doshisha.ac.jp</a>)</span><span class="sep">｜</span><span class="nf-upd" title="このページを最後に直した日時">最終更新 <b>2026-12-25 13:22</b></span></div></footer>
+<div class="nislab-foot-sp" aria-hidden="true"></div><footer class="nislab-foot"><div class="nf-in"><a href="https://nisk.doshisha.ac.jp/" target="_blank" rel="noopener">NISLab (Koita &amp; Kohiga)</a><span class="sep">＋</span><a href="https://zenn.dev/p/nislab" target="_blank" rel="noopener">Zenn</a><span class="sep sep2">｜</span><span class="nf-mail">Koita (<a href="mailto:tkoita@mail.doshisha.ac.jp">tkoita@mail.doshisha.ac.jp</a>)</span><span class="sep">｜</span><span class="nf-upd" title="このページを最後に直した日時">最終更新 <b>2026-12-25 14:05</b></span></div></footer>
 <script>(function(){
 var f=document.querySelector('footer.nislab-foot');if(!f)return;
 try{var t=document.querySelector('.topnav,header');if(t){var c=getComputedStyle(t);
