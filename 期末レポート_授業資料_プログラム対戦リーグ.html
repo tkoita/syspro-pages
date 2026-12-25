@@ -1330,7 +1330,7 @@ write(1, "D\n", 2)                      = 2
   </ul></div></details>
   <div class="send" id="send" data-act="c">
     <h4><span class="tag must">必須</span>自分のコードを送る（あなたの番号：<span class="myno"></span>）</h4>
-    <p class="hint">送ると、リーグの審判が全員と戦わせます（数秒〜十数秒）。<b>失格になるコードは受け付けず、わけを出します。</b><br><b>作戦の名前とコードは、全員に見えます。</b>番号で出るので、氏名・学籍番号は書かないでください。</p>
+    <p class="hint">送ると、リーグの審判が全員と戦わせます（ふつうは10秒ほど。大勢が同時に送ると、2分ほどかかることがあります。「送っています…」のまま待ってください）。<b>失格になるコードは受け付けず、わけを出します。</b><br><b>作戦の名前とコードは、全員に見えます。</b>番号で出るので、氏名・学籍番号は書かないでください。</p>
     <div class="row"><span class="lab">作戦の名前（例：2回続けて裏切られたら怒る）</span><span><textarea name="saku" maxlength="80" style="min-height:2.2em;"></textarea></span></div>
     <div class="row"><span class="lab"><code>cat mybot.c</code> の出力を、最初から最後まで貼る</span><span><textarea name="src" class="srcta" placeholder="/* mybot.c : わたしのプログラム */"></textarea></span></div>
     <button type="button" class="go">送る</button><span class="msg"></span>
@@ -1722,7 +1722,7 @@ bash matome.sh 1116240000</pre>
   window.addEventListener('resize',spy); spy();
 })();
 
-window.LIVE_URL = "";
+window.LIVE_URL = "https://script.google.com/macros/s/AKfycbzK7h4YfF-UAPPN82S7rQD9-0cmweoiXZ9UpZW9c_mswKjTFurNjJRN86nSPG8VH1Y/exec";
 // ---- 期末レポート：送る欄・手順ごとの「できた」・みんなの結果（送る先は final/live/Code.gs）。第9週目（特別回）の live.js をもとにした ----
 (function(){
   var URL = window.LIVE_URL || '';
@@ -2265,7 +2265,7 @@ new IntersectionObserver(function(es){ var v = es[es.length - 1].isIntersecting;
 </script>
 <!-- sitefooter:start -->
 <style>.nislab-foot-sp{height:44px}footer.nislab-foot{position:fixed;left:0;right:0;bottom:0;z-index:70;box-sizing:border-box;margin:0;padding:0 16px;max-width:none;background:rgba(220,226,233,.95);backdrop-filter:saturate(150%) blur(10px);-webkit-backdrop-filter:saturate(150%) blur(10px);border-top:1px solid #c2cbd6;font:700 12.5px/1 system-ui,-apple-system,'Segoe UI','Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic UI',Meiryo,sans-serif;color:#52606d}footer.nislab-foot .nf-in{height:34px;display:flex;align-items:center;justify-content:center;gap:0;white-space:nowrap;overflow:hidden}footer.nislab-foot a{color:#1f5fa8;text-decoration:none}footer.nislab-foot a:hover{text-decoration:underline}footer.nislab-foot .sep{margin:0 .8em;color:#9aa5b1;font-weight:400}footer.nislab-foot .nf-upd{font-weight:400;color:#52606d}footer.nislab-foot .nf-upd b{font-weight:700;font-variant-numeric:tabular-nums}@media (max-width:560px){footer.nislab-foot .nf-mail{display:none}footer.nislab-foot .sep2{display:none}footer.nislab-foot{font-size:11px;padding:0 8px}footer.nislab-foot .sep{margin:0 .5em}}@media print{footer.nislab-foot{position:static;background:none;border-top:1px solid #ccc}.nislab-foot-sp{display:none}}</style>
-<div class="nislab-foot-sp" aria-hidden="true"></div><footer class="nislab-foot"><div class="nf-in"><a href="https://nisk.doshisha.ac.jp/" target="_blank" rel="noopener">NISLab (Koita &amp; Kohiga)</a><span class="sep">＋</span><a href="https://zenn.dev/p/nislab" target="_blank" rel="noopener">Zenn</a><span class="sep sep2">｜</span><span class="nf-mail">Koita (<a href="mailto:tkoita@mail.doshisha.ac.jp">tkoita@mail.doshisha.ac.jp</a>)</span><span class="sep">｜</span><span class="nf-upd" title="このページを最後に直した日時">最終更新 <b>2026-12-25 14:05</b></span></div></footer>
+<div class="nislab-foot-sp" aria-hidden="true"></div><footer class="nislab-foot"><div class="nf-in"><a href="https://nisk.doshisha.ac.jp/" target="_blank" rel="noopener">NISLab (Koita &amp; Kohiga)</a><span class="sep">＋</span><a href="https://zenn.dev/p/nislab" target="_blank" rel="noopener">Zenn</a><span class="sep sep2">｜</span><span class="nf-mail">Koita (<a href="mailto:tkoita@mail.doshisha.ac.jp">tkoita@mail.doshisha.ac.jp</a>)</span><span class="sep">｜</span><span class="nf-upd" title="このページを最後に直した日時">最終更新 <b>2026-12-25 15:01</b></span></div></footer>
 <script>(function(){
 var f=document.querySelector('footer.nislab-foot');if(!f)return;
 try{var t=document.querySelector('.topnav,header');if(t){var c=getComputedStyle(t);
