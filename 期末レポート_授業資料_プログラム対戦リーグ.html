@@ -616,6 +616,8 @@ html:not(.sm-wide):not(.sm-open) .sm-tab{display:block;}
  *  ・赤＝注意，黄＝補足，緑＝確認 などの「意味のある色」は変えない（ナイトでは明るさだけ反転する）
  *  ・図（svg・画像）の色も変えない（ナイトの svg は明暗だけ反転し，色合いは残す）
  *  ・印刷は，どれを選んでいても標準の色になる
+ *  ・「配色」のとなりに，背景の写真（bgphoto.js）を出すか選ぶ「背景」のボタンを置く（2026-12-27，小板）．
+ *    localStorage（koita-bg）に残る．写真のないページには出さない
  *  ・確認用：URL の ?color=mint のように書くと，その配色で開く（記憶はしない）
  *  色を足す・直すときは，下の T だけを直す
  * ========================================================================== */
@@ -634,6 +636,17 @@ html:not(.sm-wide):not(.sm-open) .sm-tab{display:block;}
   var q = (location.search.match(/[?&]color=([a-z]+)/) || [])[1];
   if (q && T[q]) forced = q;
   function saved() { try { var v = localStorage.getItem(KEY); return T[v] ? v : 'std'; } catch (e) { return 'std'; } }
+
+  /* ---- 背景の写真を出すか ---- */
+  var BG = 'koita-bg', bgOff = false, bgb = null;
+  function bgSaved() { try { return localStorage.getItem(BG) === 'off'; } catch (e) { return false; } }
+  function setBg(off, keep) {
+    bgOff = off; root.classList.toggle('cm-nobg', off);
+    if (bgb) { bgb.setAttribute('aria-checked', !off); bgb.title = '背景の写真：' + (off ? 'なし' : 'あり'); }
+    if (keep) { try { localStorage.setItem(BG, off ? 'off' : 'on'); } catch (e) {} }
+  }
+  setBg(bgSaved());
+  function hasBg() { return [].some.call(document.scripts, function (x) { return x.text.indexOf("KEY = 'bgphoto-last") > 0; }); }
 
   /* ---- 色の計算（OKLCH）---- */
   function lin(v) { v /= 255; return v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }
@@ -741,6 +754,7 @@ html:not(.sm-wide):not(.sm-open) .sm-tab{display:block;}
   }
   function base(t) {
     var H = 'html[data-color]', s = H + '{background:' + t.bg + ';color-scheme:' + (t.dark ? 'dark' : 'light') + '}' +
+      H + '.cm-nobg.has-bgphoto{background-color:' + t.bg + '!important}' +
       H + ':not(.has-bgphoto) body{background:' + t.bg + '}' +
       H + ' body{color:' + (t.dark ? '#e6ebf3' : 'inherit') + '}' +
       H + ' .sheet{--accent:' + t.a + ';--accent-deep:' + t.ad + ';--accentbg:' + t.al + ';--accentbd:' + t.ab + ';border-top-color:' + t.a + '}' +
@@ -777,7 +791,10 @@ html:not(.sm-wide):not(.sm-open) .sm-tab{display:block;}
 
   /* ---- メニュー ---- */
   var UI = '.cm-btn{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 11px;border:1.5px solid #64748b;border-radius:18px;background:#fff;color:#1f2933;font:700 13px/1 system-ui,"Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif;cursor:pointer;white-space:nowrap}' +
-    '.cm-btn.cm-float{position:fixed;top:10px;right:12px;z-index:90;box-shadow:0 2px 8px rgba(0,0,0,.18)}' +
+    '.cm-wrap{flex:0 0 auto;display:flex;gap:6px}.cm-wrap.cm-float{position:fixed;top:10px;right:12px;z-index:90}.cm-float .cm-btn{box-shadow:0 2px 8px rgba(0,0,0,.18)}' +
+    '.cm-tg{display:flex;width:28px;height:16px;padding:2px;border-radius:8px;background:#64748b;box-sizing:border-box}.cm-tg i{width:12px;height:12px;border-radius:50%;background:#fff}[aria-checked=true]>.cm-tg{background:#0f766e;justify-content:flex-end}' +
+    'html.cm-nobg.has-bgphoto{background-color:#dce2e9!important}.topnav .cm-wrap{gap:4px}.topnav .cm-btn{padding:0 8px;gap:5px}' +
+    'html.cm-nobg .bgphoto,html.cm-nobg footer.nislab-foot .bgcredit,html.cm-nobg footer.nislab-foot .sep3{display:none!important}' +
     '.cm-ic{display:block;width:16px;height:16px;border-radius:50%;border:1px solid #64748b}' +
     '.cm-pop{position:fixed;z-index:200;width:270px;max-width:calc(100vw - 16px);padding:12px;border:1px solid #94a3b8;border-radius:12px;background:#fff;color:#1f2933;box-shadow:0 12px 34px rgba(0,0,0,.28);font:14px/1.5 system-ui,"Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif}' +
     '.cm-pop[hidden]{display:none}.cm-pop b{display:block;margin:0 0 6px;font-size:14px}' +
@@ -786,7 +803,7 @@ html:not(.sm-wide):not(.sm-open) .sm-tab{display:block;}
     '.cm-sw{display:flex;width:54px;height:28px;border:1px solid #64748b;border-radius:6px;overflow:hidden}.cm-sw i{flex:1}' +
     '.cm-pop p{margin:9px 0 0;font-size:12px;color:#475569}' +
     '.cm-btn:focus-visible,.cm-pop button:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}' +
-    '@media (max-width:640px){.topnav .cm-btn{padding:0 9px}.topnav .cm-btn span{display:none}}@media print{.cm-btn,.cm-pop{display:none!important}}';
+    '@media (max-width:640px){.topnav .cm-btn{padding:0 9px}.topnav .cm-btn>span{display:none}.topnav .cm-btn>.cm-tg{display:flex}}@media print{.cm-btn,.cm-pop{display:none!important}}';
   var btn, pop;
   function paint() {
     if (!btn) return;
@@ -812,7 +829,14 @@ html:not(.sm-wide):not(.sm-open) .sm-tab{display:block;}
     btn = document.createElement('button'); btn.type = 'button'; btn.className = 'cm-btn'; btn.setAttribute('aria-haspopup', 'true'); btn.setAttribute('aria-expanded', 'false');
     btn.innerHTML = '<i class="cm-ic"></i><span>配色</span>';
     var nav = document.querySelector('.topnav .inner');
-    if (nav) nav.appendChild(btn); else { btn.className += ' cm-float'; document.body.appendChild(btn); }
+    var wrap = document.createElement('div'); wrap.className = 'cm-wrap'; wrap.appendChild(btn);
+    if (hasBg()) {
+      bgb = document.createElement('button'); bgb.type = 'button'; bgb.className = 'cm-btn cm-bgb'; bgb.setAttribute('role', 'switch'); bgb.setAttribute('aria-label', '背景の写真を出す');
+      bgb.innerHTML = '<span>背景</span><span class="cm-tg"><i></i></span>';
+      bgb.addEventListener('click', function () { setBg(!bgOff, true); });
+      wrap.appendChild(bgb); setBg(bgOff);
+    }
+    if (nav) nav.appendChild(wrap); else { wrap.className += ' cm-float'; document.body.appendChild(wrap); }
     pop = document.createElement('div'); pop.className = 'cm-pop'; pop.hidden = true; pop.setAttribute('role', 'radiogroup'); pop.setAttribute('aria-label', '配色');
     pop.innerHTML = '<b>読みやすい配色を選ぶ</b>' + KEYS.map(function (k) {
       var t = T[k];
@@ -844,7 +868,7 @@ html:not(.sm-wide):not(.sm-open) .sm-tab{display:block;}
     }).observe(root, { childList: true, subtree: true });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
-  addEventListener('storage', function (e) { if (e.key === KEY && !forced) { cur = saved(); build(); paint(); } });
+  addEventListener('storage', function (e) { if (e.key === BG) setBg(bgSaved()); if (e.key === KEY && !forced) { cur = saved(); build(); paint(); } });
   window.koitaColor = { set: set, get: function () { return cur; } };
 })();
 </script>
