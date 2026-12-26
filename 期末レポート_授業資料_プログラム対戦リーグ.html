@@ -605,6 +605,9 @@ html:not(.sm-wide):not(.sm-open) .sm-tab{display:block;}
 @media print{.story video,.story canvas{display:none;}}
 /* 「配色」のボタンの分だけ，ヘッダのリンクを詰める（切れないように） */
 @media (min-width:900px){.topnav .links{gap:0;}.topnav .links a{padding-left:3.5px;padding-right:3.5px;font-size:12px;}}
+
+/* 画面の下に固定したフッターに隠れないように */
+#sm,.story .act{scroll-margin:110px 0 56px;}
 </style>
 <!-- colormenu:start -->
 <script>/* ============================================================================
@@ -921,9 +924,9 @@ html:not(.sm-wide):not(.sm-open) .sm-tab{display:block;}
 <section class="sheet i1" id="yokoku">
   <div class="eyebrow">TRAILER<span class="badge">授業の前に・1分</span></div>
   <h1>予告編：返事が，届かない</h1>
-  <div class="unit"><span class="ul">誰が</span><span class="ut">全員（授業の前に．教室に来てからでもよい）</span><span class="ul">やること</span><span class="ut">15秒の動画を見て，1つ予想する</span><span class="ul">終わりの合図</span><span class="ut">予想を1つ選んだ</span></div>
+  <div class="unit"><span class="ul">誰が</span><span class="ut">全員（授業の前に．教室に来てからでもよい）</span><span class="ul">やること</span><span class="ut">20秒の動画を見て，1つ予想する</span><span class="ul">終わりの合図</span><span class="ut">予想を1つ選んだ</span></div>
   <div class="story">
-    <video controls playsinline preload="none" data-next="yact" poster="dist/final_yokoku.jpg" src="dist/final_yokoku.mp4" aria-label="予告編．ひとりで動かすと返事をする mybot が，審判につなぐと1回目で中止になる．返事はどこへ消えたのか，と問いかける"></video>
+    <video controls muted playsinline preload="none" data-next="yact" poster="dist/final_yokoku.jpg" src="dist/final_yokoku.mp4" aria-label="予告編．1台のPCの中の話．ひとりで動かすと返事をする mybot が，審判と相手のプログラムにパイプでつなぐと，1回目で中止になる．返事はどこへ消えたのか，と問いかける"></video>
     <div class="act" id="yact"><h4 id="yq">返事の C は，いまどこにあると思う？</h4>
       <div class="pick" id="yg" role="group" aria-labelledby="yq"><button type="button">どこにもない</button><button type="button">パイプの中</button><button type="button">mybot の中</button></div>
       <p class="res" id="ygm" aria-live="polite">外れてもかまいません．音は出ません．</p>
@@ -1329,7 +1332,7 @@ write(1, "D\n", 2)                      = 2
   <h2 id="short1">1-5 ショート：ここまでのまとめ</h2>
   <div class="unit"><span class="ul">誰が</span><span class="ut">全員（1分）</span><span class="ul">やること</span><span class="ut">9秒の動画を見て，<code>fflush</code> を入れる場所を1つ選ぶ</span><span class="ul">終わりの合図</span><span class="ut">絵の中に <code>99 - 104</code> と出る</span></div>
   <div class="story">
-    <video controls playsinline preload="none" data-next="sact" poster="dist/final_short1.jpg" src="dist/final_short1.mp4" aria-label="ショート．返事は mybot の中にたまっていた．fflush で渡すと，審判に届く"></video>
+    <video controls muted playsinline preload="none" data-next="sact" poster="dist/final_short1.jpg" src="dist/final_short1.mp4" aria-label="ショート．返事は mybot の中にたまっていた．fflush で渡すと，審判に届く"></video>
     <div class="act" id="sact"><h4>fflush は，どこに入れる？</h4>
       <div class="slot" id="sc"><div>while (fgets(line, sizeof line, stdin) != NULL) {</div><button type="button" class="in" data-p="0">＋ ここに入れる</button><div class="in">printf("%c\n", te);</div><button type="button" class="in" data-p="1">＋ ここに入れる</button><div>}</div><button type="button" data-p="2">＋ ここに入れる</button><div>return 0;</div></div>
       <canvas id="sm" role="img" aria-label="選んだ場所に fflush を入れて，uragiri と対戦したようす"></canvas>
@@ -2091,67 +2094,91 @@ window.LIVE_URL = "https://script.google.com/macros/s/AKfycbzK7h4YfF-UAPPN82S7rQ
 </script>
 <script>
 (function(){
+// 描き方の決まり（2026-12-27，小板「ロボットは何？線は PC の中？」を受けて作り直した）：
+//   太い枠＝1台のPC（名前の札つき）／四角の窓＝動いているプログラム／その間の管＝パイプ．街やロボットなどのたとえは使わない
 // 場面の絵．動画（film.py）もページの中の絵（story.js）も，ここから描く（1280×720）
 const F='"Noto Sans JP","Noto Sans CJK JP",sans-serif';
 const COL={me:'#4b9bff',judge:'#ffc93c',foe:'#ff8a4c',ok:'#35d6a0',ng:'#ff6b7d',ink:'#f4f7ff'};
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)), ease=x=>{x=clamp(x);return x*x*(3-2*x)};
 function rr(c,x,y,w,h,r,fill,stroke,lw=4){c.beginPath();c.roundRect(x,y,w,h,r);if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=lw;c.stroke()}}
 function txt(c,s,x,y,size,col=COL.ink,al='center',w=700){c.font=`${w} ${size}px ${F}`;c.textAlign=al;c.textBaseline='middle';c.fillStyle=col;c.fillText(s,x,y)}
-function night(c,t){
-  const g=c.createLinearGradient(0,0,0,720);g.addColorStop(0,'#0a1238');g.addColorStop(.62,'#28306e');g.addColorStop(.8,'#8a4f6b');g.addColorStop(1,'#0c1740');
-  c.fillStyle=g;c.fillRect(0,0,1280,720);
-  for(let i=0;i<46;i++){c.globalAlpha=.35+.45*Math.abs(Math.sin(t*.9+i*1.7));c.fillStyle='#fff';c.fillRect((i*277)%1280,(i*131)%330,3,3)}c.globalAlpha=1;
-  for(let i=0;i<20;i++){const h=60+(i*73)%130,x=i*66;c.fillStyle='#151d4f';c.fillRect(x,570-h,54,h);c.fillStyle='#ffd77a';for(let k=0;k<3;k++)if((i+k)%3)c.fillRect(x+10+k*14,585-h+((i*k)%3)*18,7,9)}
-  c.fillStyle='#101a4a';c.fillRect(0,570,1280,150);c.fillStyle='#1c2a6b';c.fillRect(0,570,1280,5)}
-function tag(c,s,x,y,col){c.font=`700 40px ${F}`;const w=c.measureText(s).width+48;rr(c,x-w/2,y-33,w,66,33,'#0b1130',col);txt(c,s,x,y+2,40)}
-function robot(c,x,y,col,o={}){ // y は足もと
-  const b=o.bob?Math.sin(o.bob*3)*4:0;y+=b;
-  c.strokeStyle=col;c.lineWidth=8;c.beginPath();c.moveTo(x,y-300);c.lineTo(x,y-330);c.stroke();c.fillStyle=o.lamp||col;c.beginPath();c.arc(x,y-338,13,0,7);c.fill();
-  rr(c,x-78,y-300,156,112,30,col);rr(c,x-58,y-280,116,62,22,'#0b1130');
-  c.fillStyle='#fff';for(const d of[-26,26]){c.beginPath();c.arc(x+d,y-250,o.sad?8:11,0,7);c.fill()}
-  rr(c,x-46,y-18,34,26,8,col);rr(c,x+12,y-18,34,26,8,col);
-  if(o.glass){rr(c,x-88,y-178,176,164,24,'#0b1130',col,8);(o.belly||[]).forEach((s,i)=>chip(c,s,x-42+(i%2)*84,y-52-Math.floor(i/2)*76,COL.ok,30))}
-  else{rr(c,x-88,y-178,176,164,24,col);rr(c,x-46,y-138,92,20,10,'#0b1130')}}
+function box(c,x,name,sub,col,o={}){ // プログラム1つ＝窓1つ（x は中央）
+  const L=x-BW/2;rr(c,L,BY,BW,BH,18,'#0b1130',o.ng?COL.ng:col,6);
+  c.save();c.beginPath();c.roundRect(L,BY,BW,66,[18,18,0,0]);c.fillStyle=col;c.fill();c.restore();
+  txt(c,name,x,BY+35,42,'#0b1130');txt(c,sub,x,BY+100,28,'#c9d6ff');
+  if(o.st)txt(c,o.st,x,BY+(o.keep?152:178),34,o.sc||COL.ink);
+  if(o.keep)chip(c,o.keep,x,BY+208,COL.ok,32)}
 function chip(c,s,x,y,col,r=36){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,7);c.fill();txt(c,s,x,y+2,r*1.15,'#0b1130')}
-function pipe(c,x1,x2,y){rr(c,x1,y-31,x2-x1,62,31,'rgba(160,190,255,.16)','rgba(190,212,255,.65)',4)}
+function pipe(c,x1,x2,y,right){ // 向きは，管の中の矢じりで示す
+  rr(c,x1,y-31,x2-x1,62,31,'#22305f','rgba(190,212,255,.8)',4);
+  c.strokeStyle='rgba(190,212,255,.38)';c.lineWidth=6;c.lineCap='round';c.lineJoin='round';const d=right?1:-1,m=(x1+x2)/2;
+  for(const k of[-44,0,44]){c.beginPath();c.moveTo(m+k-8*d,y-13);c.lineTo(m+k+8*d,y);c.lineTo(m+k-8*d,y+13);c.stroke()}}
+// 1台のPCの枠．y＝枠の上の端
+function pc(c,y){c.fillStyle='#070c24';c.fillRect(0,0,1280,720);rr(c,20,y,1240,708-y,24,'#1a2550','#b9c8ff',8);
+  c.beginPath();c.roundRect(24,y+4,1232,58,[20,20,0,0]);c.fillStyle='#b9c8ff';c.fill();txt(c,'1台のPCの中（ネットワークは使わない）',640,y+35,38,'#0b1130')}
+// 対戦の場面：PC の中に，プログラムが3つと，その間のパイプ
+const BW=268,BH=262,BY=332,X=[186,640,1094],PI=[[330,496],[784,950]],YI=436,YO=530;
+function stage(c,o={}){pc(c,o.top??92);
+  PI.forEach((p,i)=>{pipe(c,p[0],p[1],YI,i===1);pipe(c,p[0],p[1],YO,i===0);txt(c,'パイプ',(p[0]+p[1])/2,YI-54,34,'#dbe5ff')});
+  box(c,X[0],'mybot','自分のプログラム',COL.me,o.me);box(c,X[1],'審判 arena','手を集めて，渡す',COL.judge,o.judge);box(c,X[2],o.foeName||'相手','相手のプログラム',COL.foe,o.foe);
+  txt(c,'四角＝動いているプログラム　　パイプ＝文字を渡す通り道',640,648,36,'#dbe5ff')}
+// k＝何番目の間（0＝mybot と審判，1＝審判と相手），out＝審判へ向かう向き
+function flow(c,s,k,out,p,col){const a=PI[k][0]+28,b=PI[k][1]-28,r=(k===0)===!!out,q=ease(p);chip(c,s,r?a+q*(b-a):b-q*(b-a),out?YO:YI,col,26)}
 function say(c,s,x,y,col='#fff'){c.font=`700 44px ${F}`;const w=c.measureText(s).width+56;rr(c,x-w/2,y-42,w,84,26,col);c.beginPath();c.moveTo(x-16,y+38);c.lineTo(x+16,y+38);c.lineTo(x,y+64);c.fillStyle=col;c.fill();txt(c,s,x,y+2,44,'#0b1130')}
-function laptop(c,x,y){rr(c,x-120,y-190,240,160,16,'#0b1130','#b9c8ff',8);rr(c,x-150,y-30,300,26,13,'#b9c8ff')}
 function clock(c,x,y,p){c.fillStyle='#0b1130';c.beginPath();c.arc(x,y,54,0,7);c.fill();c.strokeStyle=COL.judge;c.lineWidth=12;c.beginPath();c.arc(x,y,54,-1.57,-1.57+6.28*p);c.stroke();txt(c,'1秒',x,y+2,38)}
 
-// シスプロ：k＝章，u＝その章の中の秒
+const pop=(c,a,f)=>{if(a<=0)return;c.save();c.globalAlpha=clamp(a*3);f();c.restore()};
+function mono(c,s,x,y,col){c.font='700 50px "DejaVu Sans Mono","Noto Sans Mono CJK JP",monospace';c.textAlign='left';c.textBaseline='middle';c.fillStyle=col;c.fillText(s,x,y)}
+// 章の絵．u＝その章の中の秒
 const SYS=[
- (c,u)=>{night(c,u);robot(c,330,580,COL.me,{bob:u});laptop(c,930,580);
-   const v=u%5;if(v<1.4)chip(c,'-',930-ease(v/1.2)*500,330,'#fff');
-   if(v>1.7){const p=ease((v-1.7)/1);if(p<1)chip(c,'C',430+p*500,330,COL.ok);else txt(c,'C',930,472,96,COL.ok)}
-   tag(c,'mybot',330,650,COL.me);tag(c,'自分の画面',930,650,'#b9c8ff')},
- (c,u)=>{night(c,u);const v=u%6;pipe(c,350,560,370);pipe(c,350,560,480);
-   robot(c,250,580,COL.me,{bob:v<3.6?u:0,sad:v>3.6});robot(c,680,580,COL.judge,{});robot(c,1080,580,COL.foe,{});pipe(c,775,985,370);pipe(c,775,985,480);
-   if(v<1.2)chip(c,'-',555-ease(v/1.1)*200,370,'#fff',26);
-   if(v>1.2&&v<4){clock(c,680,150,clamp((v-1.4)/2))}
-   if(v>=3.6)say(c,'1回目で中止',680,150,COL.ng);
-   tag(c,'mybot',250,650,COL.me);tag(c,'審判',680,650,COL.judge);tag(c,'相手',1080,650,COL.foe)},
- (c,u)=>{night(c,u);const v=u%6;pipe(c,350,560,370);pipe(c,350,560,480);
-   robot(c,250,580,COL.me,{glass:1,belly:v>1.2?['C']:[],bob:u});robot(c,680,580,COL.judge,{});robot(c,1080,580,COL.foe,{});pipe(c,775,985,370);pipe(c,775,985,480);
-   if(v>1.8)say(c,'次の1行，まだ？',270,140);if(v>3)say(c,'返事，まだ？',760,140,COL.judge);
-   tag(c,'mybot',250,650,COL.me);tag(c,'審判',680,650,COL.judge);tag(c,'相手',1080,650,COL.foe)},
- (c,u)=>{night(c,u);const p=(u%1.6)/1.6;pipe(c,350,560,370);pipe(c,350,560,480);
-   robot(c,250,580,COL.me,{glass:1,bob:u});robot(c,680,580,COL.judge,{bob:u});robot(c,1080,580,COL.foe,{bob:u+1});pipe(c,775,985,370);pipe(c,775,985,480);
-   if(p<.5){const q=ease(p*2);chip(c,'C',530-q*150,370,'#fff',26);chip(c,'C',805+q*150,370,'#fff',26)}
-   else{const q=ease(p*2-1);chip(c,'C',380+q*150,480,COL.ok,26);chip(c,'C',955-q*150,480,COL.ok,26)}
-   say(c,'届いた！',680,140,COL.ok);tag(c,'mybot',250,650,COL.me);tag(c,'審判',680,650,COL.judge);tag(c,'相手',1080,650,COL.foe)}];
+ // 0：ひとりで動かす（ターミナルの画面）
+ (c,u)=>{pc(c,92);rr(c,90,186,1100,480,18,'#0b1130','#6f83c9',5);c.beginPath();c.roundRect(92,188,1096,58,[16,16,0,0]);c.fillStyle='#3a4a86';c.fill();txt(c,'ターミナル',640,219,34);
+   mono(c,'$ ./mybot',140,316,COL.ink);
+   pop(c,u-1.1,()=>{mono(c,'-',140,436,'#fff');txt(c,'← 自分が打つ：相手の前の手（まだない）',250,436,40,'#c9d6ff','left')});
+   pop(c,u-2.5,()=>{mono(c,'C',140,556,COL.ok);txt(c,'← mybot の返事：協力する',250,556,40,COL.ok,'left')})},
+ // 1：登場するもの
+ (c,u)=>stage(c),
+ // 2：対戦すると，返事が来ない（答えは言わない）
+ (c,u)=>{const go=u<1.6,ng=u>=5;
+   stage(c,{me:{st:go?'':'返事したはず'},judge:{st:go?'前の手を送る':ng?'':'返事を待つ',ng}});
+   if(u>.3&&go)flow(c,'-',0,0,(u-.3)/1.2,'#fff');
+   if(!go&&!ng)clock(c,X[1],240,clamp((u-1.9)/2.8));
+   if(ng)say(c,'返事が来ない．1回目で中止',X[1],232,COL.ng)},
+ // 3：答え．mybot の中にたまっている
+ (c,u)=>{stage(c,{me:u>.8?{st:'たまった返事',keep:'C',sc:COL.ok}:{}});
+   if(u>1.8)say(c,'次の1行，まだ？',240,232);if(u>2.8)say(c,'返事，まだ？',X[1],232,COL.judge)},
+ // 4：fflush で渡す
+ (c,u)=>{const v=u%2;stage(c,{me:{st:v<1?'':'fflush'  ,sc:COL.ok}});
+   if(v<1){flow(c,'C',0,0,v,'#fff');flow(c,'C',1,0,v,'#fff')}else{flow(c,'C',0,1,v-1,COL.ok);flow(c,'C',1,1,v-1,COL.ok)}
+   if(u>1.9)say(c,'届いた！',X[1],232,COL.ok)}];
 
-function cap(c,s,v,d){const a=clamp(v*2.5)*clamp((d-v)*2.5);c.globalAlpha=a;c.fillStyle='rgba(5,8,28,.82)';c.fillRect(0,0,1280,86);txt(c,s,640,46,44);c.globalAlpha=1}
-function card(c,t,s,v){night(c,t);c.fillStyle='rgba(5,8,28,.55)';c.fillRect(0,0,1280,720);c.globalAlpha=clamp(v*2);s.forEach((l,i)=>txt(c,l,640,360+(i-(s.length-1)/2)*112,i?80:80));c.globalAlpha=1}
+function cap(c,s,v,d){const a=clamp(v*2.5)*clamp((d-v)*2.5);c.globalAlpha=a;c.fillStyle='rgba(5,8,28,.82)';c.fillRect(0,0,1280,86);txt(c,s,640,46,46);c.globalAlpha=1}
+function card(c,t,s,v){c.fillStyle='#070c24';c.fillRect(0,0,1280,720);c.globalAlpha=clamp(v*2);s.forEach((l,i)=>txt(c,l,640,360+(i-(s.length-1)/2)*112,i?80:80));c.globalAlpha=1}
 // [絵, 章の秒, 長さ, 字幕]
 const FILM={
- sys:[[0,0,5,'ひとりで動かすと，ちゃんと返事をする'],[1,0,6,'審判とつないで，対戦させると…'],['返事は，','どこへ消えた？',3.5]],
- sys2:[[2,0,4.5,'返事は，mybot の中にたまっていた'],[3,0,4,'fflush で渡すと，審判に届く']]};
+ sys:[[0,0,5.5,'ひとりで動かすと，ちゃんと返事をする'],[1,0,4.5,'対戦は，1台のPCの中．3つのプログラムをつなぐ'],[2,0,7,'対戦を始めると…'],['返事は，','どこへ消えた？',3]],
+ sys2:[[3,0,4.5,'返事は，mybot の中にたまっていた'],[4,0,4,'fflush で渡すと，審判に届く']]};
 const filmLen=n=>FILM[n].reduce((a,s)=>a+(typeof s[0]=='string'?s[2]:s[2]),0);
 function film(c,n,t){for(const s of FILM[n]){const d=s[2];if(t<d||s===FILM[n].at(-1)){if(typeof s[0]=='string')card(c,t,[s[0],s[1]],t);else{c.save();c.translate(0,0);SYS[s[0]](c,Math.min(t,d-.01));c.restore();cap(c,s[3],t,d)}return}t-=d}}
 // 予告編とショート：「動画を見る → 1つだけ手を動かす」（2026-12-25）
 var $ = function(i){ return document.getElementById(i); }, still = matchMedia('(prefers-reduced-motion:reduce)').matches, KEY = 'syspro-fin-story';
 var guess = ''; try { guess = localStorage.getItem(KEY) || ''; } catch(e){}
-document.querySelectorAll('.story video').forEach(function(v){ v.addEventListener('ended', function(){ var x = $(v.dataset.next); x.classList.add('now'); x.scrollIntoView({block:'center', behavior: still ? 'auto' : 'smooth'}); }); });
+document.querySelectorAll('.story video').forEach(function(v){ v.addEventListener('ended', function(){ var x = $(v.dataset.next); x.classList.add('now'); x.scrollIntoView({block:'nearest', behavior: still ? 'auto' : 'smooth'}); }); });
+
+// 自動再生（2026-12-27，小板）：動画が画面に半分以上入ったら，音なしで再生する．画面から出たら止め，戻ったら続きから．
+// 自分で止めた動画と，最後まで見た動画は，勝手に再生しない．学籍番号の入口が開いているあいだと，「動きを減らす」設定の PC でも再生しない
+if (!still) document.querySelectorAll('.story video').forEach(function(v){
+  var inView = false, held = false, byUs = false, root = document.documentElement;
+  function sync(){
+    var want = inView && !held && !v.ended && !root.classList.contains('vg-locked');
+    if (want && v.paused){ var p = v.play(); if (p) p.catch(function(){}); }
+    else if (!inView && !v.paused){ byUs = true; v.pause(); } }
+  v.muted = true;
+  v.addEventListener('pause', function(){ if (!byUs && !v.ended && inView && !document.hidden) held = true; byUs = false; });
+  v.addEventListener('play', function(){ held = false; });
+  new IntersectionObserver(function(es){ inView = es[es.length - 1].intersectionRatio >= .5; sync(); }, {threshold: [0, .5]}).observe(v);
+  new MutationObserver(sync).observe(root, {attributes: true, attributeFilter: ['class']});
+});
 function on(id, f){ $(id).addEventListener('click', function(e){ var b = e.target.closest('button'); if (!b) return; $(id).querySelectorAll('button').forEach(function(x){ x.setAttribute('aria-pressed', x === b); }); f(b); }); }
 function said(){ $('ygm').textContent = '予想は「' + guess + '」．答え合わせは，課題1で，自分の手で止めてから．'; $('ynext').hidden = false; }
 on('yg', function(b){ guess = b.textContent; try { localStorage.setItem(KEY, guess); } catch(e){} said(); });
@@ -2163,16 +2190,14 @@ function play(){ var a = '-', b = '-', x = 0, y = 0, L = []; for (var i = 0; i <
 var SAY = ['また止まりました．渡したあとに書いているので，今回の返事は中に残ったままです．別の場所を選んでみましょう．', '99 - 104．最後まで戦えました．「書いたら，その場で渡す」．これがここまでのまとめです．', 'また止まりました．くり返しが終わるまで，この行には来ません．別の場所を選んでみましょう．'];
 on('sc', function(b){ var p = +b.dataset.p; $('sc').querySelectorAll('button').forEach(function(x){ x.textContent = x === b ? 'fflush(stdout);' : '＋ ここに入れる'; }); $('scm').textContent = '対戦中…'; m = {ok: p === 1, p: p, L: play(), s: null}; cv.scrollIntoView({block:'nearest', behavior: still ? 'auto' : 'smooth'}); });
 function draw(now){ var w = Math.min(1280, Math.round(cv.clientWidth * Math.min(2, devicePixelRatio || 1))); if (!w) return; var h = Math.round(w * 9 / 16); if (cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; }
-  c.setTransform(w / 1280, 0, 0, w / 1280, 0, 0); if (still && !m) now = 0; night(c, now);
+  c.setTransform(w / 1280, 0, 0, w / 1280, 0, 0); 
   var u = 0, i = -1, p = 0, dead = false, done = false;
   if (m){ if (m.s === null) m.s = now; u = now - m.s;
     if (!m.ok) dead = u > 2.2; else { i = still ? 99 : u < STEP * SLOW ? Math.floor(u / STEP) : Math.min(99, SLOW + Math.floor((u - STEP * SLOW) * 45)); p = u < STEP * SLOW ? (u % STEP) / STEP : 1; done = i === 99; }
     if ((dead || done) && !m.fin){ m.fin = 1; $('scm').textContent = SAY[m.p] + (m.ok && guess ? (guess === 'mybot の中' ? '予告編での予想も当たりです．' : '予告編での予想は「' + guess + '」．本当は mybot の中でした．') : ''); } }
-  [[350, 560], [775, 985]].forEach(function(x){ pipe(c, x[0], x[1], 370); pipe(c, x[0], x[1], 480); });
-  robot(c, 250, 580, COL.me, {bob: dead ? 0 : now, sad: dead}); robot(c, 680, 580, COL.judge, {bob: dead ? 0 : now}); robot(c, 1080, 580, COL.foe, {bob: now + 1});
-  if (m && !m.ok){ if (u < 1) chip(c, '-', 530 - ease(u) * 150, 370, '#fff', 26); if (dead) say(c, '1回目で中止', 680, 140, COL.ng); else clock(c, 680, 150, clamp(u / 2.1)); }
-  if (m && m.ok){ var q = m.L[i]; if (!done){ var e = ease(p); chip(c, q[0], 380 + e * 150, 480, q[0] === 'C' ? COL.ok : COL.foe, 28); chip(c, q[1], 955 - e * 150, 480, q[1] === 'C' ? COL.ok : COL.foe, 28); } say(c, done ? q[2] + ' - ' + q[3] : (i + 1) + '回目', 680, 140, done ? COL.ok : '#fff'); }
-  tag(c, 'mybot', 250, 650, COL.me); tag(c, '審判', 680, 650, COL.judge); tag(c, 'uragiri', 1080, 650, COL.foe); }
+  stage(c, {top: 14, foeName: 'uragiri', me: dead ? {st: 'たまった返事', keep: 'C', sc: COL.ok} : {}, judge: {ng: dead}});
+  if (m && !m.ok){ if (u < 1) flow(c, '-', 0, 0, u, '#fff'); if (dead) say(c, '返事が来ない．1回目で中止', X[1], 190, COL.ng); else clock(c, X[1], 200, clamp(u / 2.1)); }
+  if (m && m.ok){ var q = m.L[i]; if (!done){ flow(c, q[0], 0, 1, p, q[0] === 'C' ? COL.ok : COL.foe); flow(c, q[1], 1, 1, p, q[1] === 'C' ? COL.ok : COL.foe); } say(c, done ? q[2] + ' - ' + q[3] : (i + 1) + '回目', X[1], 190, done ? COL.ok : '#fff'); } }
 function loop(ms){ if (!seen) return; draw(ms / 1000); requestAnimationFrame(loop); }
 new IntersectionObserver(function(es){ var v = es[es.length - 1].isIntersecting; if (v && !seen){ seen = true; requestAnimationFrame(loop); } else seen = v; }).observe(cv);
 })();
@@ -2289,7 +2314,7 @@ new IntersectionObserver(function(es){ var v = es[es.length - 1].isIntersecting;
 </script>
 <!-- sitefooter:start -->
 <style>.nislab-foot-sp{height:44px}footer.nislab-foot{position:fixed;left:0;right:0;bottom:0;z-index:70;box-sizing:border-box;margin:0;padding:0 16px;max-width:none;background:rgba(220,226,233,.95);backdrop-filter:saturate(150%) blur(10px);-webkit-backdrop-filter:saturate(150%) blur(10px);border-top:1px solid #c2cbd6;font:700 12.5px/1 system-ui,-apple-system,'Segoe UI','Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic UI',Meiryo,sans-serif;color:#52606d}footer.nislab-foot .nf-in{height:34px;display:flex;align-items:center;justify-content:center;gap:0;white-space:nowrap;overflow:hidden}footer.nislab-foot a{color:#1f5fa8;text-decoration:none}footer.nislab-foot a:hover{text-decoration:underline}footer.nislab-foot .sep{margin:0 .8em;color:#9aa5b1;font-weight:400}footer.nislab-foot .nf-upd{font-weight:400;color:#52606d}footer.nislab-foot .nf-upd b{font-weight:700;font-variant-numeric:tabular-nums}@media (max-width:560px){footer.nislab-foot .nf-mail{display:none}footer.nislab-foot .sep2{display:none}footer.nislab-foot{font-size:11px;padding:0 8px}footer.nislab-foot .sep{margin:0 .5em}}@media print{footer.nislab-foot{position:static;background:none;border-top:1px solid #ccc}.nislab-foot-sp{display:none}}</style>
-<div class="nislab-foot-sp" aria-hidden="true"></div><footer class="nislab-foot"><div class="nf-in"><a href="https://nisk.doshisha.ac.jp/" target="_blank" rel="noopener">NISLab (Koita &amp; Kohiga)</a><span class="sep">＋</span><a href="https://zenn.dev/p/nislab" target="_blank" rel="noopener">Zenn</a><span class="sep sep2">｜</span><span class="nf-mail">Koita (<a href="mailto:tkoita@mail.doshisha.ac.jp">tkoita@mail.doshisha.ac.jp</a>)</span><span class="sep">｜</span><span class="nf-upd" title="このページを最後に直した日時">最終更新 <b>2026-12-25 15:01</b></span></div></footer>
+<div class="nislab-foot-sp" aria-hidden="true"></div><footer class="nislab-foot"><div class="nf-in"><a href="https://nisk.doshisha.ac.jp/" target="_blank" rel="noopener">NISLab (Koita &amp; Kohiga)</a><span class="sep">＋</span><a href="https://zenn.dev/p/nislab" target="_blank" rel="noopener">Zenn</a><span class="sep sep2">｜</span><span class="nf-mail">Koita (<a href="mailto:tkoita@mail.doshisha.ac.jp">tkoita@mail.doshisha.ac.jp</a>)</span><span class="sep">｜</span><span class="nf-upd" title="このページを最後に直した日時">最終更新 <b>2026-12-27 08:46</b></span></div></footer>
 <script>(function(){
 var f=document.querySelector('footer.nislab-foot');if(!f)return;
 try{var t=document.querySelector('.topnav,header');if(t){var c=getComputedStyle(t);
